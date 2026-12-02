@@ -4,6 +4,7 @@ use qsynx_core::{
     gate_1q_matrix, normalize_angle, phase_invariant_op_error_2x2, Circuit, Clifford1q, Gate,
     QsynxError,
 };
+use std::collections::HashSet;
 use std::sync::OnceLock;
 
 #[inline]
@@ -64,6 +65,41 @@ fn all_clifford_1q_mats() -> Vec<([[Complex64; 2]; 2], Vec<CliffordOrT>)> {
     entries
 }
 
+/// Canonicalizes a 2x2 unitary up to global phase into a quantized integer key for O(1) lookup.
+fn canonical_unitary_key(u: [[Complex64; 2]; 2]) -> [i64; 8] {
+    // Pick the entry with largest magnitude to fix the global phase deterministically.
+    let entries = [u[0][0], u[0][1], u[1][0], u[1][1]];
+    let mut best = entries[0];
+    let mut best_norm = best.norm_sqr();
+    for &e in &entries[1..] {
+        let n = e.norm_sqr();
+        if n > best_norm + 1e-12 {
+            best = e;
+            best_norm = n;
+        }
+    }
+    let inv_phase = if best_norm > 0.0 {
+        best.conj() / best_norm.sqrt()
+    } else {
+        c(1.0, 0.0)
+    };
+    let q = |x: f64| (x * 1e9).round() as i64;
+    let a = u[0][0] * inv_phase;
+    let b = u[0][1] * inv_phase;
+    let d = u[1][0] * inv_phase;
+    let e = u[1][1] * inv_phase;
+    [
+        q(a.re),
+        q(a.im),
+        q(b.re),
+        q(b.im),
+        q(d.re),
+        q(d.im),
+        q(e.re),
+        q(e.im),
+    ]
+}
+
 fn exact_small_t_table() -> &'static Vec<Vec<ExactEntry>> {
     static TABLE: OnceLock<Vec<Vec<ExactEntry>>> = OnceLock::new();
     TABLE.get_or_init(|| {
@@ -72,19 +108,19 @@ fn exact_small_t_table() -> &'static Vec<Vec<ExactEntry>> {
         let t_mat = gate_1q_matrix(Gate::T { target: 0 }).unwrap();
         let tdg_mat = gate_1q_matrix(Gate::Tdg { target: 0 }).unwrap();
 
-        let mut all_seen: Vec<[[Complex64; 2]; 2]> = Vec::new();
+        let mut seen_keys: HashSet<[i64; 8]> = HashSet::with_capacity(4096);
         let mut by_t: Vec<Vec<ExactEntry>> = vec![Vec::new(), Vec::new(), Vec::new(), Vec::new()];
 
         // T = 0
         for (m, g) in &cliffords {
-            all_seen.push(*m);
+            seen_keys.insert(canonical_unitary_key(*m));
             by_t[0].push(ExactEntry {
                 mat: *m,
                 gates: g.clone(),
             });
         }
 
-        // T = 1..=3: append (T or Tdg) + Clifford to previous level, deduplicating modulo global phase
+        // T = 1..=3: append (T or Tdg) + Clifford to previous level, deduplicating modulo global phase in O(1)
         for t_lvl in 1..=3 {
             let prev_len = by_t[t_lvl - 1].len();
             for p_idx in 0..prev_len {
@@ -94,11 +130,8 @@ fn exact_small_t_table() -> &'static Vec<Vec<ExactEntry>> {
                     let with_t = mat_mul(tm, base_mat);
                     for (cm, cg) in &cliffords {
                         let cand = mat_mul(*cm, with_t);
-                        if !all_seen
-                            .iter()
-                            .any(|m| phase_invariant_op_error_2x2(*m, cand) < 1e-10)
-                        {
-                            all_seen.push(cand);
+                        let key = canonical_unitary_key(cand);
+                        if seen_keys.insert(key) {
                             let mut ng = base_gates.clone();
                             ng.push(t_gate);
                             ng.extend_from_slice(cg);
@@ -214,7 +247,7 @@ pub fn compress_1q_blocks(circuit: &Circuit) -> Result<Circuit, QsynxError> {
             return;
         }
         let n_noncliff = block.iter().filter(|g| !g.is_clifford()).count();
-        if n_noncliff == 0 {
+        if n_noncliff <= 1 {
             out.extend(block);
             return;
         }
