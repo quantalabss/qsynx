@@ -1,0 +1,19 @@
+[package]
+name = "qsynx-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "qsynx"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+extension-module = ["pyo3/extension-module"]
+
+[dependencies]
+pyo3 = { version = "0.21.2", features = [] }
+qsynx-core = { path = "../qsynx-core" }
+qsynx-io = { path = "../qsynx-io" }
+qsynx-synth = { path = "../qsynx-synth" }
+serde_json.workspace = true

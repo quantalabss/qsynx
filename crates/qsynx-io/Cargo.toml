@@ -1,0 +1,9 @@
+[package]
+name = "qsynx-io"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+qsynx-core = { path = "../qsynx-core" }
+thiserror.workspace = true

@@ -1,0 +1,16 @@
+[package]
+name = "qsynx-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "qsynx"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+qsynx-core = { path = "../qsynx-core" }
+qsynx-io = { path = "../qsynx-io" }
+qsynx-synth = { path = "../qsynx-synth" }
+serde_json.workspace = true

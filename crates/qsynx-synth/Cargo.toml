@@ -1,0 +1,10 @@
+[package]
+name = "qsynx-synth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+qsynx-core = { path = "../qsynx-core" }
+rayon.workspace = true
+rsgridsynth = "0.2.2"

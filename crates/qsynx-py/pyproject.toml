@@ -1,0 +1,12 @@
+[build-system]
+requires = ["maturin>=1.4,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "qsynx"
+version = "0.1.0"
+description = "SDK-agnostic fault-tolerant Clifford+T quantum circuit compiler"
+requires-python = ">=3.10"
+
+[tool.maturin]
+features = ["extension-module"]

@@ -1,0 +1,16 @@
+pub mod error;
+pub mod ir;
+pub mod metrics;
+pub mod pass;
+pub mod tableau;
+pub mod verify;
+
+pub use error::QsynxError;
+pub use ir::{normalize_angle, Circuit, Clifford1q, Gate};
+pub use metrics::ResourceStats;
+pub use pass::{Pass, PassReport};
+pub use tableau::{CliffordTableau, Pauli1q, PauliString};
+pub use verify::{
+    gate_1q_matrix, phase_invariant_op_error_2x2, simulate_unitary, verify_circuit,
+    verify_clifford_region, VerifyReport, MAX_EXACT_UNITARY_QUBITS,
+};
