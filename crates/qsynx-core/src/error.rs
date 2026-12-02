@@ -38,7 +38,10 @@ pub enum QsynxError {
     VerificationFailed { reason: String },
 
     #[error("exact unitary verification supports at most {max_qubits} qubits, got {num_qubits}")]
-    TooManyQubitsForExactUnitary { num_qubits: usize, max_qubits: usize },
+    TooManyQubitsForExactUnitary {
+        num_qubits: usize,
+        max_qubits: usize,
+    },
 
     #[error("synthesis error: {message}")]
     SynthesisError { message: String },

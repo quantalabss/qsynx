@@ -89,27 +89,41 @@ impl Pass for TDepthSchedulerPass {
             }
         }
 
-        // Priority queue keyed by (effective_t_layer, kind_rank, orig_idx) wrapped in Reverse for min-heap
+        // Compute remaining T-depth after each node bottom-up (critical-path length of strict dependents).
+        let mut rem_t_after = vec![0usize; m];
+        for i in (0..m).rev() {
+            let mut max_child = 0usize;
+            for &succ in &adj[i] {
+                let succ_cost = usize::from(circuit.gates[succ].is_t_gate()) + rem_t_after[succ];
+                if succ_cost > max_child {
+                    max_child = succ_cost;
+                }
+            }
+            rem_t_after[i] = max_child;
+        }
+
+        // Priority queue keyed by (effective_t_layer, Reverse(rem_t_after), kind_rank, orig_idx)
+        type SchedKey = (usize, Reverse<usize>, u8, usize);
         let mut t_layer = vec![0usize; n];
-        let mut ready: BinaryHeap<Reverse<(usize, u8, usize)>> = BinaryHeap::new();
+        let mut ready: BinaryHeap<Reverse<SchedKey>> = BinaryHeap::new();
         let mut scheduled = vec![false; m];
 
-        for i in 0..m {
-            if indeg[i] == 0 {
-                let key = schedule_key(circuit.gates[i], &t_layer, i);
+        for (i, &deg) in indeg.iter().enumerate() {
+            if deg == 0 {
+                let key = schedule_key(circuit.gates[i], &t_layer, rem_t_after[i], i);
                 ready.push(Reverse(key));
             }
         }
 
         let mut scheduled_gates = Vec::with_capacity(m);
-        while let Some(Reverse((est_layer, kind_rank, idx))) = ready.pop() {
+        while let Some(Reverse((est_layer, rev_rem, kind_rank, idx))) = ready.pop() {
             if scheduled[idx] {
                 continue;
             }
             let g = circuit.gates[idx];
             // Re-evaluate current key because another CNOT may have raised t_layer since insertion
-            let cur_key = schedule_key(g, &t_layer, idx);
-            if cur_key.0 > est_layer || cur_key.1 != kind_rank {
+            let cur_key = schedule_key(g, &t_layer, rem_t_after[idx], idx);
+            if cur_key.0 > est_layer || cur_key.1 != rev_rem || cur_key.2 != kind_rank {
                 ready.push(Reverse(cur_key));
                 continue;
             }
@@ -131,7 +145,12 @@ impl Pass for TDepthSchedulerPass {
             for &succ in &adj[idx] {
                 indeg[succ] -= 1;
                 if indeg[succ] == 0 {
-                    ready.push(Reverse(schedule_key(circuit.gates[succ], &t_layer, succ)));
+                    ready.push(Reverse(schedule_key(
+                        circuit.gates[succ],
+                        &t_layer,
+                        rem_t_after[succ],
+                        succ,
+                    )));
                 }
             }
         }
@@ -142,6 +161,11 @@ impl Pass for TDepthSchedulerPass {
         out.qreg_name = circuit.qreg_name.clone();
         for g in scheduled_gates {
             out.push_gate(g)?;
+        }
+
+        // Guarantee monotonicity: never increase T-depth over input circuit.
+        if out.stats().t_depth > circuit.stats().t_depth {
+            out = circuit.clone();
         }
 
         let rep = PassReport {
@@ -155,12 +179,24 @@ impl Pass for TDepthSchedulerPass {
     }
 }
 
-fn schedule_key(gate: Gate, t_layer: &[usize], idx: usize) -> (usize, u8, usize) {
+fn schedule_key(
+    gate: Gate,
+    t_layer: &[usize],
+    rem_t_after: usize,
+    idx: usize,
+) -> (usize, Reverse<usize>, u8, usize) {
     match gate {
-        Gate::T { target } | Gate::Tdg { target } => (t_layer[target], 0, idx),
-        Gate::Rz { target, .. } => (t_layer[target], 0, idx),
-        Gate::Clifford1q { target, .. } => (t_layer[target], 1, idx),
-        Gate::Cnot { control, target } => (t_layer[control].max(t_layer[target]), 2, idx),
+        Gate::T { target } | Gate::Tdg { target } => {
+            (t_layer[target], Reverse(rem_t_after), 0, idx)
+        }
+        Gate::Rz { target, .. } => (t_layer[target], Reverse(rem_t_after), 0, idx),
+        Gate::Clifford1q { target, .. } => (t_layer[target], Reverse(rem_t_after), 1, idx),
+        Gate::Cnot { control, target } => (
+            t_layer[control].max(t_layer[target]),
+            Reverse(rem_t_after),
+            2,
+            idx,
+        ),
     }
 }
 
@@ -214,14 +250,7 @@ pub fn gates_commute(a: Gate, b: Gate) -> bool {
             }
             false
         }
-        (
-            Gate::Cnot { control, target },
-            g1,
-        )
-        | (
-            g1,
-            Gate::Cnot { control, target },
-        ) => {
+        (Gate::Cnot { control, target }, g1) | (g1, Gate::Cnot { control, target }) => {
             let q = match g1 {
                 Gate::Clifford1q { target: q, .. }
                 | Gate::T { target: q }

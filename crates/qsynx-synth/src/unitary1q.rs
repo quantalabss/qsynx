@@ -233,7 +233,10 @@ pub fn compress_1q_blocks(circuit: &Circuit) -> Result<Circuit, QsynxError> {
                 .iter()
                 .filter(|g| matches!(g, CliffordOrT::T | CliffordOrT::Tdg))
                 .count();
-            let block_rz = block.iter().filter(|g| matches!(g, Gate::Rz { .. })).count();
+            let block_rz = block
+                .iter()
+                .filter(|g| matches!(g, Gate::Rz { .. }))
+                .count();
             if block_rz > 0 || exact_t <= n_noncliff {
                 for g in exact {
                     out.push(g.into_gate(q));
@@ -243,7 +246,10 @@ pub fn compress_1q_blocks(circuit: &Circuit) -> Result<Circuit, QsynxError> {
         }
 
         // Otherwise check if ZYZ Euler reduces the number of Rz gates (e.g. >3 Rz in a block)
-        let block_rz = block.iter().filter(|g| matches!(g, Gate::Rz { .. })).count();
+        let block_rz = block
+            .iter()
+            .filter(|g| matches!(g, Gate::Rz { .. }))
+            .count();
         if block_rz > 3 {
             let (theta, phi, lam) = zyz_euler_decompose(mat);
             let zyz = zyz_to_gates(theta, phi, lam, q);

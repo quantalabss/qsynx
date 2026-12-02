@@ -24,7 +24,10 @@ impl Pass for CommuteCliffordsPass {
         let mut gates = circuit.gates.clone();
         for _iter in 0..8 {
             let prev_len = gates.len();
-            let prev_rz = gates.iter().filter(|g| matches!(g, Gate::Rz { .. })).count();
+            let prev_rz = gates
+                .iter()
+                .filter(|g| matches!(g, Gate::Rz { .. }))
+                .count();
             // 1. Push diagonal gates (Rz, T, Tdg, Z, S, Sdg) past CNOT controls toward the left
             //    and X/Y/Z/S/Sdg past Rz to expose merges.
             gates = commute_step(gates);
@@ -35,7 +38,10 @@ impl Pass for CommuteCliffordsPass {
             }
             let (cleaned, _) = CancelInversesPass.run(&tmp)?;
             gates = cleaned.gates;
-            let cur_rz = gates.iter().filter(|g| matches!(g, Gate::Rz { .. })).count();
+            let cur_rz = gates
+                .iter()
+                .filter(|g| matches!(g, Gate::Rz { .. }))
+                .count();
             if gates.len() == prev_len && cur_rz == prev_rz {
                 break;
             }

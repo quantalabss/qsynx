@@ -29,7 +29,7 @@ impl FramePauli {
                 anti += 1;
             }
         }
-        anti % 2 == 0
+        anti.is_multiple_of(2)
     }
 
     fn same_axis_relation(&self, other: &Self) -> Option<bool> {
@@ -113,7 +113,10 @@ impl InverseCliffordFrame {
 
     fn update(&mut self, gate: Gate) {
         match gate {
-            Gate::Clifford1q { gate: g1, target: q } => match g1 {
+            Gate::Clifford1q {
+                gate: g1,
+                target: q,
+            } => match g1 {
                 Clifford1q::X => self.z_img[q].sign_neg ^= true,
                 Clifford1q::Y => {
                     self.x_img[q].sign_neg ^= true;
@@ -130,7 +133,10 @@ impl InverseCliffordFrame {
                     self.x_img[q] = self.x_img[q].mul_anticommuting_by_i(&self.z_img[q], 1);
                 }
             },
-            Gate::Cnot { control: c, target: t } => {
+            Gate::Cnot {
+                control: c,
+                target: t,
+            } => {
                 // CNOT(c, t)^\dagger = CNOT(c, t):
                 // X_c -> X_c X_t; Z_t -> Z_c Z_t
                 self.x_img[c] = self.x_img[c].mul_commuting(&self.x_img[t]);
@@ -226,7 +232,11 @@ impl Pass for MergeSamePauliPass {
                     }
                 }
                 if let Some((j, sign_flip)) = found {
-                    let delta = if sign_flip { -rots[i].angle } else { rots[i].angle };
+                    let delta = if sign_flip {
+                        -rots[i].angle
+                    } else {
+                        rots[i].angle
+                    };
                     let new_angle = normalize_angle(rots[j].angle + delta);
                     rots[i].angle = 0.0;
                     rots[i].active = false;

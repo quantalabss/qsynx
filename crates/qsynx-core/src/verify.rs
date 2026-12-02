@@ -75,21 +75,26 @@ pub fn gate_1q_matrix(gate: Gate) -> Option<[[Complex64; 2]; 2]> {
 }
 
 enum FusedOp {
-    U1q { target: usize, mat: [[Complex64; 2]; 2] },
-    Cnot { control: usize, target: usize },
+    U1q {
+        target: usize,
+        mat: [[Complex64; 2]; 2],
+    },
+    Cnot {
+        control: usize,
+        target: usize,
+    },
 }
 
 fn fuse_1q_runs(circuit: &Circuit) -> Vec<FusedOp> {
     let mut fused = Vec::new();
     let mut pending: Vec<Option<[[Complex64; 2]; 2]>> = vec![None; circuit.num_qubits];
 
-    let flush = |q: usize,
-                 pending: &mut [Option<[[Complex64; 2]; 2]>],
-                 fused: &mut Vec<FusedOp>| {
-        if let Some(mat) = pending[q].take() {
-            fused.push(FusedOp::U1q { target: q, mat });
-        }
-    };
+    let flush =
+        |q: usize, pending: &mut [Option<[[Complex64; 2]; 2]>], fused: &mut Vec<FusedOp>| {
+            if let Some(mat) = pending[q].take() {
+                fused.push(FusedOp::U1q { target: q, mat });
+            }
+        };
 
     for &g in &circuit.gates {
         match g {
@@ -175,7 +180,10 @@ pub fn simulate_unitary(circuit: &Circuit) -> Result<Vec<Complex64>, QsynxError>
 
 /// Computes exact phase-invariant operator-norm error for a 2x2 unitary (`n = 1`) without cancellation.
 #[must_use]
-pub fn phase_invariant_op_error_2x2(u_target: [[Complex64; 2]; 2], u_approx: [[Complex64; 2]; 2]) -> f64 {
+pub fn phase_invariant_op_error_2x2(
+    u_target: [[Complex64; 2]; 2],
+    u_approx: [[Complex64; 2]; 2],
+) -> f64 {
     // W = u_target^\dagger * u_approx = e^{i*phi} (cos(alpha)*I + i*sin(alpha)*(n . sigma))
     let w00 = u_target[0][0].conj() * u_approx[0][0] + u_target[1][0].conj() * u_approx[1][0];
     let w01 = u_target[0][0].conj() * u_approx[0][1] + u_target[1][0].conj() * u_approx[1][1];
@@ -226,16 +234,16 @@ fn phase_invariant_op_error_dense(dim: usize, u_in: &[Complex64], u_out: &[Compl
 
     let k = 8usize.min(dim);
     let mut q_vecs = vec![vec![c(0.0, 0.0); dim]; k];
-    for m in 0..k {
+    for (m, qv) in q_vecs.iter_mut().enumerate() {
         let mut norm_sq = 0.0;
-        for i in 0..dim {
+        for (i, slot) in qv.iter_mut().enumerate() {
             let seed = ((m + 1) * 1315423911 + i * 2654435761) as f64;
             let val = c((seed * 0.12345).sin(), (seed * 0.54321).cos());
-            q_vecs[m][i] = val;
+            *slot = val;
             norm_sq += val.norm_sqr();
         }
         let inv = 1.0 / norm_sq.sqrt();
-        for x in &mut q_vecs[m] {
+        for x in qv.iter_mut() {
             *x *= inv;
         }
     }
@@ -246,58 +254,52 @@ fn phase_invariant_op_error_dense(dim: usize, u_in: &[Complex64], u_out: &[Compl
 
     for _iter in 0..24 {
         for m in 0..k {
-            for prev in 0..m {
-                let mut dot = c(0.0, 0.0);
-                for i in 0..dim {
-                    dot += q_vecs[prev][i].conj() * q_vecs[m][i];
-                }
-                for i in 0..dim {
-                    let sub = dot * q_vecs[prev][i];
-                    q_vecs[m][i] -= sub;
+            let (left, right) = q_vecs.split_at_mut(m);
+            let cur = &mut right[0];
+            for prev in left {
+                let dot: Complex64 = prev.iter().zip(cur.iter()).map(|(a, b)| a.conj() * b).sum();
+                for (c_val, p_val) in cur.iter_mut().zip(prev.iter()) {
+                    *c_val -= dot * p_val;
                 }
             }
-            let nrm: f64 = q_vecs[m].iter().map(Complex64::norm_sqr).sum::<f64>().sqrt();
+            let nrm: f64 = cur.iter().map(Complex64::norm_sqr).sum::<f64>().sqrt();
             if nrm > 1e-15 {
                 let inv = 1.0 / nrm;
-                for x in &mut q_vecs[m] {
+                for x in cur.iter_mut() {
                     *x *= inv;
                 }
             }
         }
 
         max_sv = 0.0;
-        for m in 0..k {
-            let v = &q_vecs[m];
-            // tmp[i] = sum_j (U_out[i, j] - e_phi * U_in[i, j]) * v[j]
-            for i in 0..dim {
+        for v in &mut q_vecs {
+            for (i, t_slot) in tmp.iter_mut().enumerate() {
                 let row = i * dim;
                 let mut s_out = c(0.0, 0.0);
                 let mut s_in = c(0.0, 0.0);
-                for j in 0..dim {
-                    s_out += u_out[row + j] * v[j];
-                    s_in += u_in[row + j] * v[j];
+                for (j, &vj) in v.iter().enumerate() {
+                    s_out += u_out[row + j] * vj;
+                    s_in += u_in[row + j] * vj;
                 }
-                tmp[i] = s_out - e_phi * s_in;
+                *t_slot = s_out - e_phi * s_in;
             }
             let sv_est = tmp.iter().map(Complex64::norm_sqr).sum::<f64>().sqrt();
             if sv_est > max_sv {
                 max_sv = sv_est;
             }
-            // nxt = (U_out^\dagger - e^{-i*phi} U_in^\dagger) * tmp
             nxt.fill(c(0.0, 0.0));
-            for i in 0..dim {
+            for (i, &ti) in tmp.iter().enumerate() {
                 let row = i * dim;
-                let t_out = tmp[i];
-                let t_in = e_neg_phi * tmp[i];
-                for j in 0..dim {
-                    nxt[j] += u_out[row + j].conj() * t_out - u_in[row + j].conj() * t_in;
+                let t_in = e_neg_phi * ti;
+                for (j, nxt_j) in nxt.iter_mut().enumerate() {
+                    *nxt_j += u_out[row + j].conj() * ti - u_in[row + j].conj() * t_in;
                 }
             }
             let nrm = nxt.iter().map(Complex64::norm_sqr).sum::<f64>().sqrt();
             if nrm > 1e-30 {
                 let inv = 1.0 / nrm;
-                for i in 0..dim {
-                    q_vecs[m][i] = nxt[i] * inv;
+                for (v_i, &n_i) in v.iter_mut().zip(nxt.iter()) {
+                    *v_i = n_i * inv;
                 }
             }
         }
@@ -311,7 +313,11 @@ fn phase_invariant_op_error_dense(dim: usize, u_in: &[Complex64], u_out: &[Compl
 /// - For Clifford-only circuits, always checks the exact stabilizer/destabilizer tableau
 ///   (valid for arbitrary qubit counts).
 /// - For `num_qubits <= 10`, computes exact dense unitaries and verifies `op_error <= eps`.
-pub fn verify_circuit(input: &Circuit, output: &Circuit, eps: f64) -> Result<VerifyReport, QsynxError> {
+pub fn verify_circuit(
+    input: &Circuit,
+    output: &Circuit,
+    eps: f64,
+) -> Result<VerifyReport, QsynxError> {
     if !eps.is_finite() || eps < 0.0 {
         return Err(QsynxError::InvalidEpsilon { eps });
     }

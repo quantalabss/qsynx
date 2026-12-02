@@ -27,13 +27,34 @@ fn test_cancel_inverses_and_clifford_table() {
     let c = Circuit::from_gates(
         2,
         vec![
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Rz { angle: 0.3, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::Z, target: 0 },
-            Gate::Rz { angle: -0.3, target: 0 },
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Cnot { control: 0, target: 1 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: 0.3,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::Z,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: -0.3,
+                target: 0,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
         ],
     )
     .unwrap();
@@ -44,7 +65,10 @@ fn test_cancel_inverses_and_clifford_table() {
     // Only Z(0) should remain
     assert_eq!(
         out.gates,
-        vec![Gate::Clifford1q { gate: Clifford1q::Z, target: 0 }]
+        vec![Gate::Clifford1q {
+            gate: Clifford1q::Z,
+            target: 0
+        }]
     );
 }
 
@@ -54,11 +78,26 @@ fn test_commute_cliffords_exposes_rotation_merges() {
     let c = Circuit::from_gates(
         2,
         vec![
-            Gate::Rz { angle: 0.5, target: 0 },
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Clifford1q { gate: Clifford1q::X, target: 0 },
-            Gate::Rz { angle: 0.5, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::X, target: 0 },
+            Gate::Rz {
+                angle: 0.5,
+                target: 0,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::X,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: 0.5,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::X,
+                target: 0,
+            },
         ],
     )
     .unwrap();
@@ -74,21 +113,60 @@ fn test_merge_same_pauli_phase_teleportation() {
         2,
         vec![
             // ZZ(0.3)
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Rz { angle: 0.3, target: 1 },
-            Gate::Cnot { control: 0, target: 1 },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Rz {
+                angle: 0.3,
+                target: 1,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
             // XX(0.7) - commutes with ZZ!
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 1 },
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Rz { angle: 0.7, target: 1 },
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 1 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 1,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Rz {
+                angle: 0.7,
+                target: 1,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 1,
+            },
             // ZZ(-0.3) - teleports and cancels first ZZ(0.3)!
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Rz { angle: -0.3, target: 1 },
-            Gate::Cnot { control: 0, target: 1 },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Rz {
+                angle: -0.3,
+                target: 1,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
         ],
     )
     .unwrap();
@@ -105,18 +183,42 @@ fn test_fuse_phase_gadgets_on_cp_chain() {
     let mut c = Circuit::new(3);
     for &(ctrl, tgt, ang) in &[(0, 1, 0.4), (0, 2, 0.2), (1, 2, 0.4)] {
         let h = 0.5 * ang;
-        c.push_gate(Gate::Rz { angle: h, target: ctrl }).unwrap();
-        c.push_gate(Gate::Rz { angle: h, target: tgt }).unwrap();
-        c.push_gate(Gate::Cnot { control: ctrl, target: tgt }).unwrap();
-        c.push_gate(Gate::Rz { angle: -h, target: tgt }).unwrap();
-        c.push_gate(Gate::Cnot { control: ctrl, target: tgt }).unwrap();
+        c.push_gate(Gate::Rz {
+            angle: h,
+            target: ctrl,
+        })
+        .unwrap();
+        c.push_gate(Gate::Rz {
+            angle: h,
+            target: tgt,
+        })
+        .unwrap();
+        c.push_gate(Gate::Cnot {
+            control: ctrl,
+            target: tgt,
+        })
+        .unwrap();
+        c.push_gate(Gate::Rz {
+            angle: -h,
+            target: tgt,
+        })
+        .unwrap();
+        c.push_gate(Gate::Cnot {
+            control: ctrl,
+            target: tgt,
+        })
+        .unwrap();
     }
     // 9 Rz gates initially -> inside CNOT-dihedral block, parities are Z0, Z1, Z2, Z0Z1, Z0Z2, Z1Z2 (6 unique!)
     assert_eq!(c.rz_count(), 9);
     check_all_passes_preserve_unitary(&c);
     let (out, rep) = FusePhaseGadgetsPass.run(&c).unwrap();
     verify_circuit(&c, &out, 1e-12).unwrap();
-    assert!(rep.rz_removed() >= 3, "expected at least 3 Rz removed, got {}", rep.rz_removed());
+    assert!(
+        rep.rz_removed() >= 3,
+        "expected at least 3 Rz removed, got {}",
+        rep.rz_removed()
+    );
 }
 
 #[test]
@@ -128,9 +230,18 @@ fn test_t_gates_merge_across_pauli_frame() {
         2,
         vec![
             Gate::T { target: 0 },
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Rz { angle: 0.77, target: 1 },
-            Gate::Cnot { control: 0, target: 1 },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Rz {
+                angle: 0.77,
+                target: 1,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
             Gate::T { target: 0 },
         ],
     )
@@ -151,9 +262,15 @@ fn test_t_depth_scheduler_reduces_t_depth_via_commutation() {
         2,
         vec![
             Gate::T { target: 1 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 1 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 1,
+            },
             Gate::T { target: 1 },
-            Gate::Cnot { control: 0, target: 1 },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
             Gate::T { target: 0 },
         ],
     )

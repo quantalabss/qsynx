@@ -74,15 +74,9 @@ pub fn exact_pi4_rz(theta: f64, tol: f64) -> Option<Vec<CliffordOrT>> {
         0 => vec![],
         1 => vec![CliffordOrT::T],
         2 => vec![CliffordOrT::Clifford(Clifford1q::S)],
-        3 => vec![
-            CliffordOrT::Clifford(Clifford1q::S),
-            CliffordOrT::T,
-        ],
+        3 => vec![CliffordOrT::Clifford(Clifford1q::S), CliffordOrT::T],
         4 => vec![CliffordOrT::Clifford(Clifford1q::Z)],
-        5 => vec![
-            CliffordOrT::Clifford(Clifford1q::Z),
-            CliffordOrT::T,
-        ],
+        5 => vec![CliffordOrT::Clifford(Clifford1q::Z), CliffordOrT::T],
         6 => vec![CliffordOrT::Clifford(Clifford1q::Sdg)],
         7 => vec![CliffordOrT::Tdg],
         _ => unreachable!(),
@@ -268,8 +262,14 @@ pub fn gate_seq_rz_error(theta: f64, seq: &[CliffordOrT]) -> f64 {
     })
     .unwrap();
     let mut cur = [
-        [num_complex::Complex64::new(1.0, 0.0), num_complex::Complex64::new(0.0, 0.0)],
-        [num_complex::Complex64::new(0.0, 0.0), num_complex::Complex64::new(1.0, 0.0)],
+        [
+            num_complex::Complex64::new(1.0, 0.0),
+            num_complex::Complex64::new(0.0, 0.0),
+        ],
+        [
+            num_complex::Complex64::new(0.0, 0.0),
+            num_complex::Complex64::new(1.0, 0.0),
+        ],
     ];
     for &g in seq {
         let gm = gate_1q_matrix(g.into_gate(0)).unwrap();
@@ -353,8 +353,10 @@ pub fn synthesize_circuit_with<S: RotSynthesizer>(
     let eps_gate = remaining_eps / (synth_count.max(1) as f64);
 
     // Synthesize needed rotations (deduplicated + parallel when enabled, or raw per-instance)
+    type CachedSynthItem = (u64, Vec<CliffordOrT>, f64);
+    type RawSynthItem = (Vec<CliffordOrT>, f64);
     let mut unique_map: HashMap<u64, (Vec<CliffordOrT>, f64)> = HashMap::new();
-    let mut synthesized_seqs: Vec<(Vec<CliffordOrT>, f64)> = Vec::new();
+    let mut synthesized_seqs: Vec<RawSynthItem> = Vec::new();
     let mut cache_hits = 0usize;
 
     if config.use_cache {
@@ -362,38 +364,34 @@ pub fn synthesize_circuit_with<S: RotSynthesizer>(
         for p in &plans {
             if let RzPlan::Synth { norm } = p {
                 let abs_bits = norm.abs().to_bits();
-                if unique_map
-                    .insert(abs_bits, (Vec::new(), 0.0))
-                    .is_none()
-                {
+                if unique_map.insert(abs_bits, (Vec::new(), 0.0)).is_none() {
                     unique_abs.push(abs_bits);
                 } else {
                     cache_hits += 1;
                 }
             }
         }
-        let synth_results: Vec<Result<(u64, Vec<CliffordOrT>, f64), QsynxError>> =
-            if config.parallel {
-                unique_abs
-                    .par_iter()
-                    .map(|&bits| {
-                        let a = f64::from_bits(bits);
-                        let seq = synth.synthesize_rz(a, eps_gate)?;
-                        let err = gate_seq_rz_error(a, &seq);
-                        Ok((bits, seq, err))
-                    })
-                    .collect()
-            } else {
-                unique_abs
-                    .iter()
-                    .map(|&bits| {
-                        let a = f64::from_bits(bits);
-                        let seq = synth.synthesize_rz(a, eps_gate)?;
-                        let err = gate_seq_rz_error(a, &seq);
-                        Ok((bits, seq, err))
-                    })
-                    .collect()
-            };
+        let synth_results: Vec<Result<CachedSynthItem, QsynxError>> = if config.parallel {
+            unique_abs
+                .par_iter()
+                .map(|&bits| {
+                    let a = f64::from_bits(bits);
+                    let seq = synth.synthesize_rz(a, eps_gate)?;
+                    let err = gate_seq_rz_error(a, &seq);
+                    Ok((bits, seq, err))
+                })
+                .collect()
+        } else {
+            unique_abs
+                .iter()
+                .map(|&bits| {
+                    let a = f64::from_bits(bits);
+                    let seq = synth.synthesize_rz(a, eps_gate)?;
+                    let err = gate_seq_rz_error(a, &seq);
+                    Ok((bits, seq, err))
+                })
+                .collect()
+        };
         for item in synth_results {
             let (bits, seq, err) = item?;
             unique_map.insert(bits, (seq, err));
@@ -406,7 +404,7 @@ pub fn synthesize_circuit_with<S: RotSynthesizer>(
                 _ => None,
             })
             .collect();
-        let results: Vec<Result<(Vec<CliffordOrT>, f64), QsynxError>> = if config.parallel {
+        let results: Vec<Result<RawSynthItem, QsynxError>> = if config.parallel {
             to_synth
                 .par_iter()
                 .map(|&norm| {

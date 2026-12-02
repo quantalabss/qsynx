@@ -65,9 +65,18 @@ fn test_parse_qasm3_single_qubits_and_custom_gates() {
     let expected = Circuit::from_gates(
         2,
         vec![
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Cnot { control: 0, target: 1 },
-            Gate::Rz { angle: std::f64::consts::FRAC_PI_2, target: 0 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
+            Gate::Rz {
+                angle: std::f64::consts::FRAC_PI_2,
+                target: 0,
+            },
         ],
     )
     .unwrap();

@@ -1,9 +1,9 @@
 use qsynx_core::{optimize_pre_synthesis, verify_circuit, Circuit, Clifford1q, Gate};
 use qsynx_io::parse_qasm;
 use qsynx_synth::{
-    compile_circuit, compress_1q_blocks, conjugate_sequence, exact_pi4_rz,
-    synthesize_circuit_with, try_exact_small_t_1q, zyz_euler_decompose, MemoizedSynthesizer,
-    RotSynthesizer, RsGridsynthSynthesizer, SynthConfig,
+    compile_circuit, compress_1q_blocks, conjugate_sequence, exact_pi4_rz, synthesize_circuit_with,
+    try_exact_small_t_1q, zyz_euler_decompose, MemoizedSynthesizer, RotSynthesizer,
+    RsGridsynthSynthesizer, SynthConfig,
 };
 use std::f64::consts::PI;
 use std::path::Path;
@@ -13,7 +13,14 @@ fn test_exact_pi4_recognition() {
     for k in -16..=16 {
         let theta = (k as f64) * PI / 4.0;
         let gates = exact_pi4_rz(theta, 1e-12).expect("multiple of pi/4");
-        let expected = Circuit::from_gates(1, vec![Gate::Rz { angle: theta, target: 0 }]).unwrap();
+        let expected = Circuit::from_gates(
+            1,
+            vec![Gate::Rz {
+                angle: theta,
+                target: 0,
+            }],
+        )
+        .unwrap();
         let mut actual = Circuit::new(1);
         for g in gates {
             actual.push_gate(g.into_gate(0)).unwrap();
@@ -29,8 +36,14 @@ fn test_conjugate_symmetry_for_negative_angles() {
         let pos_seq = synth.synthesize_rz(theta, 1e-5).unwrap();
         let neg_seq = conjugate_sequence(&pos_seq);
 
-        let expected =
-            Circuit::from_gates(1, vec![Gate::Rz { angle: -theta, target: 0 }]).unwrap();
+        let expected = Circuit::from_gates(
+            1,
+            vec![Gate::Rz {
+                angle: -theta,
+                target: 0,
+            }],
+        )
+        .unwrap();
         let mut actual = Circuit::new(1);
         for g in neg_seq {
             actual.push_gate(g.into_gate(0)).unwrap();
@@ -56,12 +69,24 @@ fn test_whole_unitary_small_t_and_zyz_compression() {
     let c = Circuit::from_gates(
         1,
         vec![
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
             Gate::T { target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::S, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
+            Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
             Gate::Tdg { target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
         ],
     )
     .unwrap();
@@ -79,22 +104,56 @@ fn test_whole_unitary_small_t_and_zyz_compression() {
     let chain = Circuit::from_gates(
         1,
         vec![
-            Gate::Rz { angle: 0.21, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Rz { angle: 0.43, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::S, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Rz { angle: -0.65, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Rz { angle: 0.87, target: 0 },
-            Gate::Clifford1q { gate: Clifford1q::Sdg, target: 0 },
-            Gate::Rz { angle: 0.12, target: 0 },
+            Gate::Rz {
+                angle: 0.21,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: 0.43,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: -0.65,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: 0.87,
+                target: 0,
+            },
+            Gate::Clifford1q {
+                gate: Clifford1q::Sdg,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: 0.12,
+                target: 0,
+            },
         ],
     )
     .unwrap();
     let compressed = compress_1q_blocks(&chain).unwrap();
     verify_circuit(&chain, &compressed, 1e-10).unwrap();
-    assert!(compressed.rz_count() <= 3, "got {} Rz", compressed.rz_count());
+    assert!(
+        compressed.rz_count() <= 3,
+        "got {} Rz",
+        compressed.rz_count()
+    );
     let _ = zyz_euler_decompose(u2);
 }
 
@@ -113,7 +172,14 @@ fn test_batch_synthesis_raw_vs_cached_and_verifier() {
         "circuit", "rz", "uniq", "hits", "raw_ms", "cached_ms", "speedup"
     );
 
-    for name in ["ising_3q", "ising_8q", "heisenberg_3q", "uccsd_4q", "qpe_10q", "qft_10q"] {
+    for name in [
+        "ising_3q",
+        "ising_8q",
+        "heisenberg_3q",
+        "uccsd_4q",
+        "qpe_10q",
+        "qft_10q",
+    ] {
         let src = std::fs::read_to_string(bench_dir.join(format!("{name}.qasm"))).unwrap();
         let c = parse_qasm(&src).unwrap();
         let (opt, _) = optimize_pre_synthesis(&c).unwrap();
@@ -152,7 +218,13 @@ fn test_batch_synthesis_raw_vs_cached_and_verifier() {
         let speedup = raw_ms / cached_ms.max(0.001);
         println!(
             "{:<14} {:>6} {:>7} {:>7} {:>10.2} {:>10.2} {:>7.2}x",
-            name, st_cached.total_rz, st_cached.unique_angles, st_cached.cache_hits, raw_ms, cached_ms, speedup
+            name,
+            st_cached.total_rz,
+            st_cached.unique_angles,
+            st_cached.cache_hits,
+            raw_ms,
+            cached_ms,
+            speedup
         );
     }
 }
@@ -166,7 +238,13 @@ fn test_full_compile_pipeline_t_depth_and_report() {
         .unwrap()
         .join("bench/circuits");
 
-    for name in ["ising_3q", "heisenberg_3q", "uccsd_4q", "qpe_10q", "qft_10q"] {
+    for name in [
+        "ising_3q",
+        "heisenberg_3q",
+        "uccsd_4q",
+        "qpe_10q",
+        "qft_10q",
+    ] {
         let src = std::fs::read_to_string(bench_dir.join(format!("{name}.qasm"))).unwrap();
         let c = parse_qasm(&src).unwrap();
         let (compiled, report) = compile_circuit(&c, 1e-3, SynthConfig::default()).unwrap();

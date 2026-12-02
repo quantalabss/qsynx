@@ -160,7 +160,8 @@ fn tokenize(input: &str) -> Result<Vec<Token>, QsynxError> {
         }
 
         // Number literal (including .5 and 1.2e-4)
-        if ch.is_ascii_digit() || (ch == '.' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit())
+        if ch.is_ascii_digit()
+            || (ch == '.' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit())
         {
             let start = i;
             while i < bytes.len() && (bytes[i] as char).is_ascii_digit() {
@@ -195,11 +196,12 @@ fn tokenize(input: &str) -> Result<Vec<Token>, QsynxError> {
                     });
                 }
             }
-            let num_str = std::str::from_utf8(&bytes[start..i]).map_err(|_| QsynxError::ParseError {
-                line,
-                column: start_col,
-                message: "invalid utf-8 in number".to_string(),
-            })?;
+            let num_str =
+                std::str::from_utf8(&bytes[start..i]).map_err(|_| QsynxError::ParseError {
+                    line,
+                    column: start_col,
+                    message: "invalid utf-8 in number".to_string(),
+                })?;
             let val: f64 = num_str.parse().map_err(|_| QsynxError::ParseError {
                 line,
                 column: start_col,
@@ -468,7 +470,8 @@ impl Parser {
                 }
                 "barrier" => {
                     self.advance();
-                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof {
+                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof
+                    {
                         self.advance();
                     }
                     self.expect_kind(TokKind::Semicolon, "`;`")?;
@@ -477,7 +480,8 @@ impl Parser {
                 "measure" => {
                     self.advance();
                     self.saw_measure = true;
-                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof {
+                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof
+                    {
                         self.advance();
                     }
                     self.expect_kind(TokKind::Semicolon, "`;`")?;
@@ -489,7 +493,8 @@ impl Parser {
                 }),
                 "opaque" => {
                     self.advance();
-                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof {
+                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof
+                    {
                         self.advance();
                     }
                     self.expect_kind(TokKind::Semicolon, "`;`")?;
@@ -765,11 +770,7 @@ impl Parser {
         }
 
         // Handle register-broadcasting (all arguments either len 1 or equal len L)
-        let broadcast_len = resolved_args
-            .iter()
-            .map(Vec::len)
-            .max()
-            .unwrap_or(0);
+        let broadcast_len = resolved_args.iter().map(Vec::len).max().unwrap_or(0);
         if broadcast_len == 0 {
             return Err(QsynxError::ParseError {
                 line: call.line,
@@ -798,10 +799,7 @@ impl Parser {
                     return Err(QsynxError::ParseError {
                         line: call.line,
                         column: 1,
-                        message: format!(
-                            "arity mismatch in call to custom gate `{}`",
-                            call.name
-                        ),
+                        message: format!("arity mismatch in call to custom gate `{}`", call.name),
                     });
                 }
                 let mut child_env = HashMap::new();
@@ -813,7 +811,13 @@ impl Parser {
                     child_qmap.insert(k.clone(), *q);
                 }
                 for body_call in &def.body {
-                    self.emit_gate_call_with_qmap(body_call, &child_env, &child_qmap, out, depth + 1)?;
+                    self.emit_gate_call_with_qmap(
+                        body_call,
+                        &child_env,
+                        &child_qmap,
+                        out,
+                        depth + 1,
+                    )?;
                 }
             } else {
                 lower_builtin_gate(&call.name, &param_vals, &qargs, call.line, out)?;
@@ -823,7 +827,14 @@ impl Parser {
     }
 }
 
-fn check_arity(name: &str, params: &[f64], expected_p: usize, qargs: &[usize], expected_q: usize, line: usize) -> Result<(), QsynxError> {
+fn check_arity(
+    name: &str,
+    params: &[f64],
+    expected_p: usize,
+    qargs: &[usize],
+    expected_q: usize,
+    line: usize,
+) -> Result<(), QsynxError> {
     if params.len() != expected_p || qargs.len() != expected_q {
         return Err(QsynxError::ParseError {
             line,
@@ -875,41 +886,77 @@ fn lower_builtin_gate(
         }
         "x" => {
             check_arity(name, params, 0, qargs, 1, line)?;
-            out.push(Gate::Clifford1q { gate: Clifford1q::X, target: qargs[0] });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::X,
+                target: qargs[0],
+            });
         }
         "y" => {
             check_arity(name, params, 0, qargs, 1, line)?;
-            out.push(Gate::Clifford1q { gate: Clifford1q::Y, target: qargs[0] });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::Y,
+                target: qargs[0],
+            });
         }
         "z" => {
             check_arity(name, params, 0, qargs, 1, line)?;
-            out.push(Gate::Clifford1q { gate: Clifford1q::Z, target: qargs[0] });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::Z,
+                target: qargs[0],
+            });
         }
         "h" => {
             check_arity(name, params, 0, qargs, 1, line)?;
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: qargs[0] });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: qargs[0],
+            });
         }
         "s" => {
             check_arity(name, params, 0, qargs, 1, line)?;
-            out.push(Gate::Clifford1q { gate: Clifford1q::S, target: qargs[0] });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: qargs[0],
+            });
         }
         "sdg" => {
             check_arity(name, params, 0, qargs, 1, line)?;
-            out.push(Gate::Clifford1q { gate: Clifford1q::Sdg, target: qargs[0] });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::Sdg,
+                target: qargs[0],
+            });
         }
         "sx" => {
             check_arity(name, params, 0, qargs, 1, line)?;
             let q = qargs[0];
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: q });
-            out.push(Gate::Clifford1q { gate: Clifford1q::S, target: q });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: q });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: q,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            });
         }
         "sxdg" => {
             check_arity(name, params, 0, qargs, 1, line)?;
             let q = qargs[0];
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: q });
-            out.push(Gate::Clifford1q { gate: Clifford1q::Sdg, target: q });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: q });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::Sdg,
+                target: q,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            });
         }
         "t" => {
             check_arity(name, params, 0, qargs, 1, line)?;
@@ -921,14 +968,26 @@ fn lower_builtin_gate(
         }
         "rz" | "p" | "u1" => {
             check_arity(name, params, 1, qargs, 1, line)?;
-            out.push(Gate::Rz { angle: params[0], target: qargs[0] });
+            out.push(Gate::Rz {
+                angle: params[0],
+                target: qargs[0],
+            });
         }
         "rx" => {
             check_arity(name, params, 1, qargs, 1, line)?;
             let q = qargs[0];
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: q });
-            out.push(Gate::Rz { angle: params[0], target: q });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: q });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            });
+            out.push(Gate::Rz {
+                angle: params[0],
+                target: q,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            });
         }
         "ry" => {
             check_arity(name, params, 1, qargs, 1, line)?;
@@ -938,114 +997,270 @@ fn lower_builtin_gate(
             check_arity(name, params, 3, qargs, 1, line)?;
             let (theta, phi, lam) = (params[0], params[1], params[2]);
             let q = qargs[0];
-            out.push(Gate::Rz { angle: lam, target: q });
+            out.push(Gate::Rz {
+                angle: lam,
+                target: q,
+            });
             push_ry(q, theta, out);
-            out.push(Gate::Rz { angle: phi, target: q });
+            out.push(Gate::Rz {
+                angle: phi,
+                target: q,
+            });
         }
         "u2" => {
             check_arity(name, params, 2, qargs, 1, line)?;
             let (phi, lam) = (params[0], params[1]);
             let q = qargs[0];
-            out.push(Gate::Rz { angle: lam, target: q });
+            out.push(Gate::Rz {
+                angle: lam,
+                target: q,
+            });
             push_ry(q, FRAC_PI_2, out);
-            out.push(Gate::Rz { angle: phi, target: q });
+            out.push(Gate::Rz {
+                angle: phi,
+                target: q,
+            });
         }
         "cx" | "CX" => {
             check_arity(name, params, 0, qargs, 2, line)?;
-            out.push(Gate::Cnot { control: qargs[0], target: qargs[1] });
+            out.push(Gate::Cnot {
+                control: qargs[0],
+                target: qargs[1],
+            });
         }
         "cz" => {
             check_arity(name, params, 0, qargs, 2, line)?;
             let (c, t) = (qargs[0], qargs[1]);
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: t });
-            out.push(Gate::Cnot { control: c, target: t });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: t });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: t,
+            });
+            out.push(Gate::Cnot {
+                control: c,
+                target: t,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: t,
+            });
         }
         "cy" => {
             check_arity(name, params, 0, qargs, 2, line)?;
             let (c, t) = (qargs[0], qargs[1]);
-            out.push(Gate::Clifford1q { gate: Clifford1q::Sdg, target: t });
-            out.push(Gate::Cnot { control: c, target: t });
-            out.push(Gate::Clifford1q { gate: Clifford1q::S, target: t });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::Sdg,
+                target: t,
+            });
+            out.push(Gate::Cnot {
+                control: c,
+                target: t,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: t,
+            });
         }
         "swap" => {
             check_arity(name, params, 0, qargs, 2, line)?;
             let (a, b) = (qargs[0], qargs[1]);
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Cnot { control: b, target: a });
-            out.push(Gate::Cnot { control: a, target: b });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: b,
+                target: a,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
         }
         "cp" | "cu1" => {
             check_arity(name, params, 1, qargs, 2, line)?;
             let (a, b) = (qargs[0], qargs[1]);
             let half = 0.5 * params[0];
-            out.push(Gate::Rz { angle: half, target: a });
-            out.push(Gate::Rz { angle: half, target: b });
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Rz { angle: -half, target: b });
-            out.push(Gate::Cnot { control: a, target: b });
+            out.push(Gate::Rz {
+                angle: half,
+                target: a,
+            });
+            out.push(Gate::Rz {
+                angle: half,
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Rz {
+                angle: -half,
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
         }
         "crz" => {
             check_arity(name, params, 1, qargs, 2, line)?;
             let (a, b) = (qargs[0], qargs[1]);
             let half = 0.5 * params[0];
-            out.push(Gate::Rz { angle: half, target: b });
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Rz { angle: -half, target: b });
-            out.push(Gate::Cnot { control: a, target: b });
+            out.push(Gate::Rz {
+                angle: half,
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Rz {
+                angle: -half,
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
         }
         "rzz" => {
             check_arity(name, params, 1, qargs, 2, line)?;
             let (a, b) = (qargs[0], qargs[1]);
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Rz { angle: params[0], target: b });
-            out.push(Gate::Cnot { control: a, target: b });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Rz {
+                angle: params[0],
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
         }
         "rxx" => {
             check_arity(name, params, 1, qargs, 2, line)?;
             let (a, b) = (qargs[0], qargs[1]);
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: a });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: b });
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Rz { angle: params[0], target: b });
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: a });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: b });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: a,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Rz {
+                angle: params[0],
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: a,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: b,
+            });
         }
         "ryy" => {
             check_arity(name, params, 1, qargs, 2, line)?;
             let (a, b) = (qargs[0], qargs[1]);
-            out.push(Gate::Clifford1q { gate: Clifford1q::Sdg, target: a });
-            out.push(Gate::Clifford1q { gate: Clifford1q::Sdg, target: b });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: a });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: b });
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Rz { angle: params[0], target: b });
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: a });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: b });
-            out.push(Gate::Clifford1q { gate: Clifford1q::S, target: a });
-            out.push(Gate::Clifford1q { gate: Clifford1q::S, target: b });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::Sdg,
+                target: a,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::Sdg,
+                target: b,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: a,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Rz {
+                angle: params[0],
+                target: b,
+            });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: a,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: b,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: a,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: b,
+            });
         }
         "ccx" | "toffoli" => {
             check_arity(name, params, 0, qargs, 3, line)?;
             let (a, b, c) = (qargs[0], qargs[1], qargs[2]);
             // Standard 7-T Nielsen & Chuang Toffoli decomposition
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: c });
-            out.push(Gate::Cnot { control: b, target: c });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: c,
+            });
+            out.push(Gate::Cnot {
+                control: b,
+                target: c,
+            });
             out.push(Gate::Tdg { target: c });
-            out.push(Gate::Cnot { control: a, target: c });
+            out.push(Gate::Cnot {
+                control: a,
+                target: c,
+            });
             out.push(Gate::T { target: c });
-            out.push(Gate::Cnot { control: b, target: c });
+            out.push(Gate::Cnot {
+                control: b,
+                target: c,
+            });
             out.push(Gate::Tdg { target: c });
-            out.push(Gate::Cnot { control: a, target: c });
+            out.push(Gate::Cnot {
+                control: a,
+                target: c,
+            });
             out.push(Gate::T { target: b });
             out.push(Gate::T { target: c });
-            out.push(Gate::Cnot { control: a, target: b });
-            out.push(Gate::Clifford1q { gate: Clifford1q::H, target: c });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
+            out.push(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: c,
+            });
             out.push(Gate::T { target: a });
             out.push(Gate::Tdg { target: b });
-            out.push(Gate::Cnot { control: a, target: b });
+            out.push(Gate::Cnot {
+                control: a,
+                target: b,
+            });
         }
         _ => {
             return Err(QsynxError::UnsupportedGate {

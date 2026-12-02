@@ -187,9 +187,7 @@ impl Circuit {
     /// Returns true if the circuit contains no continuous `Rz` gates (only Clifford+T).
     #[must_use]
     pub fn is_clifford_t(&self) -> bool {
-        self.gates
-            .iter()
-            .all(|g| !matches!(g, Gate::Rz { .. }))
+        self.gates.iter().all(|g| !matches!(g, Gate::Rz { .. }))
     }
 
     /// Counts continuous `Rz` rotations in the circuit.

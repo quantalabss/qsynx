@@ -24,8 +24,14 @@ pub struct Clifford1qElem {
 
 impl Clifford1qElem {
     pub const IDENTITY: Self = Self {
-        img_x: SignedAxis { neg: false, axis: Axis::X },
-        img_z: SignedAxis { neg: false, axis: Axis::Z },
+        img_x: SignedAxis {
+            neg: false,
+            axis: Axis::X,
+        },
+        img_z: SignedAxis {
+            neg: false,
+            axis: Axis::Z,
+        },
     };
 
     fn img_y(self) -> SignedAxis {
@@ -61,12 +67,30 @@ impl Clifford1qElem {
     pub fn from_gate(gate: Clifford1q) -> Self {
         let sa = |neg, axis| SignedAxis { neg, axis };
         match gate {
-            Clifford1q::X => Self { img_x: sa(false, Axis::X), img_z: sa(true, Axis::Z) },
-            Clifford1q::Y => Self { img_x: sa(true, Axis::X), img_z: sa(true, Axis::Z) },
-            Clifford1q::Z => Self { img_x: sa(true, Axis::X), img_z: sa(false, Axis::Z) },
-            Clifford1q::H => Self { img_x: sa(false, Axis::Z), img_z: sa(false, Axis::X) },
-            Clifford1q::S => Self { img_x: sa(false, Axis::Y), img_z: sa(false, Axis::Z) },
-            Clifford1q::Sdg => Self { img_x: sa(true, Axis::Y), img_z: sa(false, Axis::Z) },
+            Clifford1q::X => Self {
+                img_x: sa(false, Axis::X),
+                img_z: sa(true, Axis::Z),
+            },
+            Clifford1q::Y => Self {
+                img_x: sa(true, Axis::X),
+                img_z: sa(true, Axis::Z),
+            },
+            Clifford1q::Z => Self {
+                img_x: sa(true, Axis::X),
+                img_z: sa(false, Axis::Z),
+            },
+            Clifford1q::H => Self {
+                img_x: sa(false, Axis::Z),
+                img_z: sa(false, Axis::X),
+            },
+            Clifford1q::S => Self {
+                img_x: sa(false, Axis::Y),
+                img_z: sa(false, Axis::Z),
+            },
+            Clifford1q::Sdg => Self {
+                img_x: sa(true, Axis::Y),
+                img_z: sa(false, Axis::Z),
+            },
         }
     }
 
@@ -89,13 +113,21 @@ impl Clifford1qElem {
     /// Returns true if this element commutes with `Rz(theta)` (i.e. maps `Z -> +Z`).
     #[must_use]
     pub fn is_z_diagonal(self) -> bool {
-        self.img_z == (SignedAxis { neg: false, axis: Axis::Z })
+        self.img_z
+            == (SignedAxis {
+                neg: false,
+                axis: Axis::Z,
+            })
     }
 
     /// Returns true if this element flips `Z -> -Z` (maps `Rz(theta) -> Rz(-theta)`).
     #[must_use]
     pub fn flips_z(self) -> bool {
-        self.img_z == (SignedAxis { neg: true, axis: Axis::Z })
+        self.img_z
+            == (SignedAxis {
+                neg: true,
+                axis: Axis::Z,
+            })
     }
 
     /// Returns the minimal canonical `Clifford1q` gate sequence for this element.

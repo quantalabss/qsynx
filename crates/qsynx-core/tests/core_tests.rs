@@ -18,13 +18,29 @@ fn test_tableau_matches_matrix_conjugation_for_all_clifford_rules() {
     ];
     for &g1 in &cliffords {
         let mut c1 = Circuit::new(1);
-        c1.push_gate(Gate::Clifford1q { gate: g1, target: 0 }).unwrap();
+        c1.push_gate(Gate::Clifford1q {
+            gate: g1,
+            target: 0,
+        })
+        .unwrap();
         let tab = CliffordTableau::from_circuit(&c1).unwrap();
         let u = simulate_unitary(&c1).unwrap();
         // Verify conjugating X_0 and Z_0 matches U P U^\dagger
         let paulis = [
-            (0usize, Gate::Clifford1q { gate: Clifford1q::X, target: 0 }),
-            (1usize, Gate::Clifford1q { gate: Clifford1q::Z, target: 0 }),
+            (
+                0usize,
+                Gate::Clifford1q {
+                    gate: Clifford1q::X,
+                    target: 0,
+                },
+            ),
+            (
+                1usize,
+                Gate::Clifford1q {
+                    gate: Clifford1q::Z,
+                    target: 0,
+                },
+            ),
         ];
         for (idx, p_gate) in paulis {
             let p_mat = gate_1q_matrix(p_gate).unwrap();
@@ -48,16 +64,31 @@ fn test_tableau_matches_matrix_conjugation_for_all_clifford_rules() {
             }
             let img = &tab.images[idx];
             let base = match img.ops[0] {
-                Pauli1q::X => gate_1q_matrix(Gate::Clifford1q { gate: Clifford1q::X, target: 0 }).unwrap(),
-                Pauli1q::Y => gate_1q_matrix(Gate::Clifford1q { gate: Clifford1q::Y, target: 0 }).unwrap(),
-                Pauli1q::Z => gate_1q_matrix(Gate::Clifford1q { gate: Clifford1q::Z, target: 0 }).unwrap(),
+                Pauli1q::X => gate_1q_matrix(Gate::Clifford1q {
+                    gate: Clifford1q::X,
+                    target: 0,
+                })
+                .unwrap(),
+                Pauli1q::Y => gate_1q_matrix(Gate::Clifford1q {
+                    gate: Clifford1q::Y,
+                    target: 0,
+                })
+                .unwrap(),
+                Pauli1q::Z => gate_1q_matrix(Gate::Clifford1q {
+                    gate: Clifford1q::Z,
+                    target: 0,
+                })
+                .unwrap(),
                 Pauli1q::I => unreachable!(),
             };
             let sign = if img.sign_neg { -1.0 } else { 1.0 };
             for i in 0..2 {
                 for j in 0..2 {
                     let expected = base[i][j] * sign;
-                    assert!((upu[i][j] - expected).norm() < 1e-12, "mismatch for {g1:?} idx={idx}");
+                    assert!(
+                        (upu[i][j] - expected).norm() < 1e-12,
+                        "mismatch for {g1:?} idx={idx}"
+                    );
                 }
             }
         }
@@ -69,15 +100,37 @@ fn test_tableau_identities_and_25_qubit_clifford_check() {
     // H(0); H(1); CX(0,1); H(0); H(1) == CX(1,0)
     let mut c1 = Circuit::new(2);
     for g in [
-        Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-        Gate::Clifford1q { gate: Clifford1q::H, target: 1 },
-        Gate::Cnot { control: 0, target: 1 },
-        Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-        Gate::Clifford1q { gate: Clifford1q::H, target: 1 },
+        Gate::Clifford1q {
+            gate: Clifford1q::H,
+            target: 0,
+        },
+        Gate::Clifford1q {
+            gate: Clifford1q::H,
+            target: 1,
+        },
+        Gate::Cnot {
+            control: 0,
+            target: 1,
+        },
+        Gate::Clifford1q {
+            gate: Clifford1q::H,
+            target: 0,
+        },
+        Gate::Clifford1q {
+            gate: Clifford1q::H,
+            target: 1,
+        },
     ] {
         c1.push_gate(g).unwrap();
     }
-    let c2 = Circuit::from_gates(2, vec![Gate::Cnot { control: 1, target: 0 }]).unwrap();
+    let c2 = Circuit::from_gates(
+        2,
+        vec![Gate::Cnot {
+            control: 1,
+            target: 0,
+        }],
+    )
+    .unwrap();
     let rep = verify_circuit(&c1, &c2, 1e-12).unwrap();
     assert!(rep.equivalent);
     assert!(rep.tableau_checked);
@@ -86,22 +139,61 @@ fn test_tableau_identities_and_25_qubit_clifford_check() {
     let mut big_a = Circuit::new(25);
     let mut big_b = Circuit::new(25);
     for q in 0..24 {
-        big_a.push_gate(Gate::Clifford1q { gate: Clifford1q::H, target: q }).unwrap();
-        big_a.push_gate(Gate::Cnot { control: q, target: q + 1 }).unwrap();
-        big_a.push_gate(Gate::Clifford1q { gate: Clifford1q::S, target: q + 1 }).unwrap();
+        big_a
+            .push_gate(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            })
+            .unwrap();
+        big_a
+            .push_gate(Gate::Cnot {
+                control: q,
+                target: q + 1,
+            })
+            .unwrap();
+        big_a
+            .push_gate(Gate::Clifford1q {
+                gate: Clifford1q::S,
+                target: q + 1,
+            })
+            .unwrap();
     }
     // Same circuit with S;Z;Sdg = X? No, S Z Sdg = Z, and H X H = Z
     for q in 0..24 {
-        big_b.push_gate(Gate::Clifford1q { gate: Clifford1q::H, target: q }).unwrap();
-        big_b.push_gate(Gate::Cnot { control: q, target: q + 1 }).unwrap();
-        big_b.push_gate(Gate::Clifford1q { gate: Clifford1q::Sdg, target: q + 1 }).unwrap();
-        big_b.push_gate(Gate::Clifford1q { gate: Clifford1q::Z, target: q + 1 }).unwrap();
+        big_b
+            .push_gate(Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: q,
+            })
+            .unwrap();
+        big_b
+            .push_gate(Gate::Cnot {
+                control: q,
+                target: q + 1,
+            })
+            .unwrap();
+        big_b
+            .push_gate(Gate::Clifford1q {
+                gate: Clifford1q::Sdg,
+                target: q + 1,
+            })
+            .unwrap();
+        big_b
+            .push_gate(Gate::Clifford1q {
+                gate: Clifford1q::Z,
+                target: q + 1,
+            })
+            .unwrap();
     }
     verify_clifford_region(&big_a, &big_b).unwrap();
 
     // Perturbed circuit must fail tableau check
     let mut bad = big_b.clone();
-    bad.push_gate(Gate::Clifford1q { gate: Clifford1q::Z, target: 12 }).unwrap();
+    bad.push_gate(Gate::Clifford1q {
+        gate: Clifford1q::Z,
+        target: 12,
+    })
+    .unwrap();
     assert!(matches!(
         verify_clifford_region(&big_a, &bad),
         Err(QsynxError::VerificationFailed { .. })
@@ -114,9 +206,18 @@ fn test_unitary_verifier_precision_and_global_phase() {
     let c1 = Circuit::from_gates(
         2,
         vec![
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Rz { angle: 0.42, target: 0 },
-            Gate::Cnot { control: 0, target: 1 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: 0.42,
+                target: 0,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
         ],
     )
     .unwrap();
@@ -142,12 +243,27 @@ fn test_unitary_verifier_precision_and_global_phase() {
 fn test_unitary_verifier_8q_and_10q() {
     let mut c = Circuit::new(10);
     for q in 0..9 {
-        c.push_gate(Gate::Clifford1q { gate: Clifford1q::H, target: q }).unwrap();
-        c.push_gate(Gate::Rz { angle: 0.1 * (q as f64 + 1.0), target: q }).unwrap();
-        c.push_gate(Gate::Cnot { control: q, target: q + 1 }).unwrap();
+        c.push_gate(Gate::Clifford1q {
+            gate: Clifford1q::H,
+            target: q,
+        })
+        .unwrap();
+        c.push_gate(Gate::Rz {
+            angle: 0.1 * (q as f64 + 1.0),
+            target: q,
+        })
+        .unwrap();
+        c.push_gate(Gate::Cnot {
+            control: q,
+            target: q + 1,
+        })
+        .unwrap();
     }
     let mut c_perturbed = c.clone();
-    c_perturbed.gates[1] = Gate::Rz { angle: 0.1 + 2e-5, target: 0 };
+    c_perturbed.gates[1] = Gate::Rz {
+        angle: 0.1 + 2e-5,
+        target: 0,
+    };
     let rep = verify_circuit(&c, &c_perturbed, 2e-5).unwrap();
     let err = rep.unitary_error.unwrap();
     assert!((err - 1e-5).abs() < 1e-7, "got err={err:.12e}");
@@ -159,14 +275,23 @@ fn test_error_handling_no_panics() {
     let mut c = Circuit::new(2);
     assert!(matches!(
         c.push_gate(Gate::T { target: 2 }),
-        Err(QsynxError::InvalidQubit { qubit: 2, num_qubits: 2 })
+        Err(QsynxError::InvalidQubit {
+            qubit: 2,
+            num_qubits: 2
+        })
     ));
     assert!(matches!(
-        c.push_gate(Gate::Cnot { control: 1, target: 1 }),
+        c.push_gate(Gate::Cnot {
+            control: 1,
+            target: 1
+        }),
         Err(QsynxError::DuplicateQubitInTwoQubitGate { qubit: 1 })
     ));
     assert!(matches!(
-        c.push_gate(Gate::Rz { angle: f64::NAN, target: 0 }),
+        c.push_gate(Gate::Rz {
+            angle: f64::NAN,
+            target: 0
+        }),
         Err(QsynxError::NonFiniteAngle { .. })
     ));
     assert!(matches!(
@@ -176,10 +301,18 @@ fn test_error_handling_no_panics() {
 
     let c11 = Circuit::new(11);
     let mut c11_rz = c11.clone();
-    c11_rz.push_gate(Gate::Rz { angle: 0.5, target: 0 }).unwrap();
+    c11_rz
+        .push_gate(Gate::Rz {
+            angle: 0.5,
+            target: 0,
+        })
+        .unwrap();
     assert!(matches!(
         verify_circuit(&c11_rz, &c11_rz, 1e-3),
-        Err(QsynxError::TooManyQubitsForExactUnitary { num_qubits: 11, max_qubits: 10 })
+        Err(QsynxError::TooManyQubitsForExactUnitary {
+            num_qubits: 11,
+            max_qubits: 10
+        })
     ));
 }
 
@@ -205,9 +338,18 @@ fn test_pass_calls_verifier() {
     let c = Circuit::from_gates(
         3,
         vec![
-            Gate::Clifford1q { gate: Clifford1q::H, target: 0 },
-            Gate::Rz { angle: PI / 5.0, target: 0 },
-            Gate::Cnot { control: 0, target: 1 },
+            Gate::Clifford1q {
+                gate: Clifford1q::H,
+                target: 0,
+            },
+            Gate::Rz {
+                angle: PI / 5.0,
+                target: 0,
+            },
+            Gate::Cnot {
+                control: 0,
+                target: 1,
+            },
             Gate::T { target: 2 },
         ],
     )
@@ -217,7 +359,11 @@ fn test_pass_calls_verifier() {
     verify_circuit(&c, &out, 1e-12).unwrap();
     let err2 = phase_invariant_op_error_2x2(
         gate_1q_matrix(Gate::T { target: 0 }).unwrap(),
-        gate_1q_matrix(Gate::Rz { angle: PI / 4.0, target: 0 }).unwrap(),
+        gate_1q_matrix(Gate::Rz {
+            angle: PI / 4.0,
+            target: 0,
+        })
+        .unwrap(),
     );
     assert!(err2 < 1e-12);
 }

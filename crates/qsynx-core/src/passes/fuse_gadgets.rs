@@ -40,7 +40,9 @@ impl Pass for FusePhaseGadgetsPass {
                 i += 1;
             }
             let block = &circuit.gates[start..i];
-            if block.iter().any(|g| matches!(g, Gate::Rz { .. } | Gate::T { .. } | Gate::Tdg { .. }))
+            if block
+                .iter()
+                .any(|g| matches!(g, Gate::Rz { .. } | Gate::T { .. } | Gate::Tdg { .. }))
             {
                 let opt_block = optimize_phase_poly_block(n, block);
                 out_gates.extend(opt_block);
@@ -87,7 +89,7 @@ fn is_cnot_dihedral(g: Gate) -> bool {
 ///   (or a weight-1 wire if encountered at weight 1!) without adding any new CNOTs.
 fn optimize_phase_poly_block(num_qubits: usize, block: &[Gate]) -> Vec<Gate> {
     // Use bit-packed Vec<u64> for parity rows so arbitrary qubit counts work cleanly.
-    let words = (num_qubits + 63) / 64;
+    let words = num_qubits.div_ceil(64);
     let mut basis: Vec<Vec<u64>> = (0..num_qubits)
         .map(|q| {
             let mut row = vec![0u64; words];

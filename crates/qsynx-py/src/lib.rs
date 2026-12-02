@@ -35,7 +35,7 @@ fn verify(reference_qasm: &str, compiled_qasm: &str, eps: f64) -> PyResult<bool>
 }
 
 #[pymodule]
-fn qsynx(m: &Bound<'_, PyModule>) -> PyResult<()> {
+fn _qsynx(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(compile, m)?)?;
     m.add_function(wrap_pyfunction!(verify, m)?)?;
     Ok(())

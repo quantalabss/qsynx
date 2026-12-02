@@ -12,4 +12,5 @@ rsgridsynth = "0.2.2"
 serde.workspace = true
 
 [dev-dependencies]
+proptest.workspace = true
 qsynx-io = { path = "../qsynx-io" }

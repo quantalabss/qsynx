@@ -73,13 +73,19 @@ fn run_single_pass(num_qubits: usize, gates: &[Gate]) -> Vec<Gate> {
     let flush_cliff = |q: usize, pending: &mut [Clifford1qElem], out: &mut Vec<Gate>| {
         let elem = std::mem::replace(&mut pending[q], Clifford1qElem::IDENTITY);
         for &cg in elem.to_gates() {
-            out.push(Gate::Clifford1q { gate: cg, target: q });
+            out.push(Gate::Clifford1q {
+                gate: cg,
+                target: q,
+            });
         }
     };
 
     for &g in gates {
         match g {
-            Gate::Clifford1q { gate: cg, target: q } => {
+            Gate::Clifford1q {
+                gate: cg,
+                target: q,
+            } => {
                 let elem = Clifford1qElem::from_gate(cg);
                 // If there is an active Z-rotation just before this Clifford and `elem` is Z-diagonal,
                 // keep accumulating in `pending_cliff[q]` unless a non-diagonal Clifford breaks it.
@@ -100,20 +106,37 @@ fn run_single_pass(num_qubits: usize, gates: &[Gate]) -> Vec<Gate> {
                     if pending_cliff[q].is_z_diagonal() {
                         // Z-diagonal Clifford commutes with Rz!
                         if let Some(merged_angle) = combine_z_gate(out[prev_idx], norm) {
-                            update_or_clear_z_gate(&mut out, prev_idx, q, merged_angle, &mut pending_cliff[q], &mut last_z_rot[q]);
+                            update_or_clear_z_gate(
+                                &mut out,
+                                prev_idx,
+                                q,
+                                merged_angle,
+                                &mut pending_cliff[q],
+                                &mut last_z_rot[q],
+                            );
                             continue;
                         }
                     } else if pending_cliff[q].flips_z() {
                         // X or Y flips sign of Rz: C * Rz(a) = Rz(-a) * C
                         if let Some(merged_angle) = combine_z_gate(out[prev_idx], -norm) {
-                            update_or_clear_z_gate(&mut out, prev_idx, q, merged_angle, &mut pending_cliff[q], &mut last_z_rot[q]);
+                            update_or_clear_z_gate(
+                                &mut out,
+                                prev_idx,
+                                q,
+                                merged_angle,
+                                &mut pending_cliff[q],
+                                &mut last_z_rot[q],
+                            );
                             continue;
                         }
                     }
                 }
                 flush_cliff(q, &mut pending_cliff, &mut out);
                 let idx = out.len();
-                out.push(Gate::Rz { angle: norm, target: q });
+                out.push(Gate::Rz {
+                    angle: norm,
+                    target: q,
+                });
                 last_z_rot[q] = Some(idx);
             }
             Gate::T { target: q } | Gate::Tdg { target: q } => {
@@ -125,12 +148,26 @@ fn run_single_pass(num_qubits: usize, gates: &[Gate]) -> Vec<Gate> {
                 if let Some(prev_idx) = last_z_rot[q] {
                     if pending_cliff[q].is_z_diagonal() {
                         if let Some(merged_angle) = combine_z_gate(out[prev_idx], theta) {
-                            update_or_clear_z_gate(&mut out, prev_idx, q, merged_angle, &mut pending_cliff[q], &mut last_z_rot[q]);
+                            update_or_clear_z_gate(
+                                &mut out,
+                                prev_idx,
+                                q,
+                                merged_angle,
+                                &mut pending_cliff[q],
+                                &mut last_z_rot[q],
+                            );
                             continue;
                         }
                     } else if pending_cliff[q].flips_z() {
                         if let Some(merged_angle) = combine_z_gate(out[prev_idx], -theta) {
-                            update_or_clear_z_gate(&mut out, prev_idx, q, merged_angle, &mut pending_cliff[q], &mut last_z_rot[q]);
+                            update_or_clear_z_gate(
+                                &mut out,
+                                prev_idx,
+                                q,
+                                merged_angle,
+                                &mut pending_cliff[q],
+                                &mut last_z_rot[q],
+                            );
                             continue;
                         }
                     }
@@ -146,7 +183,11 @@ fn run_single_pass(num_qubits: usize, gates: &[Gate]) -> Vec<Gate> {
                 last_z_rot[control] = None;
                 last_z_rot[target] = None;
                 // Cancel immediate CNOT(c, t); CNOT(c, t) when no intervening gates on c or t exist in `out`
-                if let Some(&Gate::Cnot { control: pc, target: pt }) = out.last() {
+                if let Some(&Gate::Cnot {
+                    control: pc,
+                    target: pt,
+                }) = out.last()
+                {
                     if pc == control && pt == target {
                         out.pop();
                         continue;
@@ -189,7 +230,10 @@ fn update_or_clear_z_gate(
         // Mark `out[prev_idx]` as `Rz(0.0)` (deleted in compaction) and fold Clifford into `pending_q`
         // (note: if `pending_q` was X/Y, `Z_cliff * pending_q` commutes up to `C * Z = Z^\dagger * C`,
         // so we prepend `maybe_cliff` BEFORE `pending_q`: `new_pending = cliff.then(*pending_q)`!).
-        out[prev_idx] = Gate::Rz { angle: 0.0, target: q };
+        out[prev_idx] = Gate::Rz {
+            angle: 0.0,
+            target: q,
+        };
         if let Some(cg) = maybe_cliff {
             *pending_q = Clifford1qElem::from_gate(cg).then(*pending_q);
         }
@@ -221,7 +265,11 @@ fn compact_cnot_and_zero_rz(num_qubits: usize, gates: Vec<Gate>) -> Vec<Gate> {
         if let Gate::Cnot { control, target } = g {
             if let (Some(i1), Some(i2)) = (last_on_qubit[control], last_on_qubit[target]) {
                 if i1 == i2 {
-                    if let Gate::Cnot { control: pc, target: pt } = out[i1] {
+                    if let Gate::Cnot {
+                        control: pc,
+                        target: pt,
+                    } = out[i1]
+                    {
                         if pc == control && pt == target {
                             removed[i1] = true;
                             // Recompute last_on_qubit conservatively by marking None? Wait: a single scan after is safer!
