@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use qsynx_core::verify_circuit;
+use qsynx_core::{verify_circuit, verify_sampled_statevector, MAX_EXACT_UNITARY_QUBITS};
 use qsynx_io::{emit_qasm3, parse_qasm};
 use qsynx_synth::{compile_circuit, SynthConfig};
 use std::fs;
@@ -53,6 +53,9 @@ enum Commands {
         /// Target approximation error tolerance
         #[arg(long, default_value_t = 1e-3)]
         eps: f64,
+        /// Number of random product-state samples for 11..=20 qubit circuits
+        #[arg(long, default_value_t = 8)]
+        samples: usize,
     },
 }
 
@@ -98,18 +101,36 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             reference,
             compiled,
             eps,
+            samples,
         } => {
             let ref_c = parse_qasm(&fs::read_to_string(&reference)?)?;
             let cmp_c = parse_qasm(&fs::read_to_string(&compiled)?)?;
-            let rep = verify_circuit(&ref_c, &cmp_c, eps)?;
-            println!(
-                "{}",
-                serde_json::json!({
-                    "equivalent": rep.equivalent,
-                    "unitary_error": rep.unitary_error,
-                    "tableau_checked": rep.tableau_checked,
-                })
-            );
+            if ref_c.num_qubits <= MAX_EXACT_UNITARY_QUBITS
+                || (ref_c.is_clifford_only() && cmp_c.is_clifford_only())
+            {
+                let rep = verify_circuit(&ref_c, &cmp_c, eps)?;
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "equivalent": rep.equivalent,
+                        "unitary_error": rep.unitary_error,
+                        "tableau_checked": rep.tableau_checked,
+                        "mode": "exact",
+                    })
+                );
+            } else {
+                let rep = verify_sampled_statevector(&ref_c, &cmp_c, eps, samples)?;
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "equivalent": rep.equivalent,
+                        "unitary_error": rep.max_state_error,
+                        "mean_state_error": rep.mean_state_error,
+                        "samples": rep.num_samples,
+                        "mode": "sampled_statevector",
+                    })
+                );
+            }
         }
     }
     Ok(())

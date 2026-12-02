@@ -1,7 +1,7 @@
 use qsynx_core::{
     gate_1q_matrix, phase_invariant_op_error_2x2, simulate_unitary, verify_circuit,
-    verify_clifford_region, Circuit, Clifford1q, CliffordTableau, Gate, Pass, PassReport, Pauli1q,
-    QsynxError,
+    verify_clifford_region, verify_sampled_statevector, Circuit, Clifford1q, CliffordTableau, Gate,
+    Pass, PassReport, Pauli1q, QsynxError,
 };
 use std::f64::consts::PI;
 
@@ -366,4 +366,41 @@ fn test_pass_calls_verifier() {
         .unwrap(),
     );
     assert!(err2 < 1e-12);
+}
+
+#[test]
+fn test_sampled_statevector_verifier_12q() {
+    let mut c = Circuit::new(12);
+    for q in 0..11 {
+        c.push_gate(Gate::Clifford1q {
+            gate: Clifford1q::H,
+            target: q,
+        })
+        .unwrap();
+        c.push_gate(Gate::Rz {
+            angle: 0.25,
+            target: q,
+        })
+        .unwrap();
+        c.push_gate(Gate::Cnot {
+            control: q,
+            target: q + 1,
+        })
+        .unwrap();
+    }
+    let mut c_ok = c.clone();
+    c_ok.gates[1] = Gate::Rz {
+        angle: 0.25 + 1e-4,
+        target: 0,
+    };
+    let rep = verify_sampled_statevector(&c, &c_ok, 1e-4, 4).unwrap();
+    assert!(rep.equivalent);
+    assert!(rep.max_state_error <= 1e-4);
+
+    let mut c_bad = c.clone();
+    c_bad.gates[1] = Gate::Rz {
+        angle: 0.25 + 0.1,
+        target: 0,
+    };
+    assert!(verify_sampled_statevector(&c, &c_bad, 1e-4, 4).is_err());
 }

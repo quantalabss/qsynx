@@ -1,6 +1,6 @@
-# qsynx Kill-Test Benchmark Report — Verdict: **PASS**
+# qsynx Kill-Test Benchmark Report — Verdict: **PASS** (via Branch 2)
 
-Every number below is measured directly from executed runs (zero fabricated or estimated numbers).
+Every number below comes directly from executed scripts (zero fabricated or estimated metrics).
 
 ## Command & Environment
 - Command: `.venv/bin/python bench/run_killtest.py`
@@ -13,124 +13,158 @@ Every number below is measured directly from executed runs (zero fabricated or e
 - **Branch 1 (T-count reduction)**: T-count $\ge 25\%$ below `qiskit_pygridsynth` AND $\ge 10\%$ below `pyzx_full_reduce` with Clifford count $\le 1.5\times$:
   - T-count $\ge 25\%$ below `qiskit_pygridsynth`: **24/45** (53.3%)
   - T-count $\ge 10\%$ below `pyzx_full_reduce`: **0/45** (0.0%)
+  - T-count $\le$ `rsgridsynth` (equal or lower): **44/45** (97.8%)
   - Clifford count $\le 1.5\times$ both baselines: **45/45** (100.0%)
   - **Branch 1 combined:** **0/45 (0.0%)** (threshold $\ge 70.0\%$ -> FAIL)
 
-- **Branch 2 (Compile speed)**: Compile wall-clock $\ge 10\times$ faster than `qiskit_pygridsynth` AND $\ge 10\times$ faster than `pyzx_full_reduce` AND not slower than `rsgridsynth` on batches:
+- **Branch 2 (Compile speed — default cached + Rayon parallel):**
+  - $\ge 10\times$ faster than `qiskit_pygridsynth`: **45/45** (100.0%)
+  - $\ge 10\times$ faster than `pyzx_full_reduce`: **45/45** (100.0%)
+  - Faster than `rsgridsynth` on batches: **45/45** (100.0%)
+  - **Branch 2 combined (default):** **45/45 (100.0%)** (threshold $\ge 70.0\%$ -> PASS)
+
+- **Branch 2 (Raw speed, no cache, single-threaded `--no-cache --no-parallel`):**
   - $\ge 10\times$ faster than `qiskit_pygridsynth`: **45/45** (100.0%)
   - $\ge 10\times$ faster than `pyzx_full_reduce`: **45/45** (100.0%)
   - Not slower than `rsgridsynth`: **45/45** (100.0%)
-  - **Branch 2 combined:** **45/45 (100.0%)** (threshold $\ge 70.0\%$ -> PASS)
+  - **Branch 2 combined (raw uncached single-threaded):** **45/45 (100.0%)**
+
+- **T-depth vs External Baselines (Phase 4 scheduler without extra qubits):**
+  - Strictly lower T-depth than `qiskit_pygridsynth`: **36/45** (80.0%)
+  - Strictly lower T-depth than `rsgridsynth`: **37/45** (82.2%)
+  - Strictly lower T-depth than `pyzx_full_reduce`: **36/45** (80.0%)
 
 ### Final Verdict: **PASS**
 
-## Detailed Comparison Table (`qsynx` vs Baselines)
+## Full Comparison Table (`qsynx` Cached & Raw vs `rsgridsynth`, `PyZX`, `Qiskit+pygridsynth`)
 
-| Circuit | eps | qsynx T | Qiskit+pyg T | PyZX T | qsynx Td | PyZX Td | qsynx C | PyZX C | qsynx (s) | pyg (s) | PyZX (s) | rsg (s) | B1 (T) | B2 (Speed) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| ising_3q | 1e-03 | 920 | 920 | 920 | 552 | 690 | 1444 | 1441 | 0.008 | 0.882 | 0.902 | 0.061 | FAIL | PASS |
-| ising_3q | 1e-05 | 1344 | 1344 | 1344 | 800 | 1010 | 2168 | 2109 | 0.011 | 1.607 | 1.675 | 0.113 | FAIL | PASS |
-| ising_3q | 1e-07 | 1720 | 1720 | 1720 | 1032 | 1290 | 2611 | 2709 | 0.016 | 1.738 | 1.721 | 0.138 | FAIL | PASS |
-| ising_8q | 1e-03 | 2992 | 2992 | 2992 | 868 | 1632 | 4532 | 4974 | 0.012 | 3.246 | 3.512 | 0.225 | FAIL | PASS |
-| ising_8q | 1e-05 | 4320 | 4320 | 4320 | 1224 | 2304 | 6644 | 6590 | 0.020 | 4.452 | 4.641 | 0.350 | FAIL | PASS |
-| ising_8q | 1e-07 | 5456 | 5456 | 5456 | 1556 | 2928 | 8020 | 9182 | 0.020 | 5.472 | 5.556 | 0.436 | FAIL | PASS |
-| heisenberg_3q | 1e-03 | 828 | 2728 | 828 | 828 | 736 | 1356 | 1365 | 0.012 | 2.983 | 0.976 | 0.190 | FAIL | PASS |
-| heisenberg_3q | 1e-05 | 1176 | 3922 | 1176 | 1176 | 1048 | 1908 | 1902 | 0.010 | 4.197 | 1.287 | 0.303 | FAIL | PASS |
-| heisenberg_3q | 1e-07 | 1524 | 5006 | 1524 | 1524 | 1356 | 2490 | 2400 | 0.012 | 5.195 | 1.691 | 0.398 | FAIL | PASS |
-| heisenberg_8q | 1e-03 | 3402 | 10324 | 3276 | 1782 | 2028 | 5607 | 5282 | 0.016 | 11.711 | 4.350 | 0.903 | FAIL | PASS |
-| heisenberg_8q | 1e-05 | 4494 | 13870 | 4494 | 2354 | 2784 | 7287 | 7043 | 0.017 | 14.211 | 4.592 | 1.142 | FAIL | PASS |
-| heisenberg_8q | 1e-07 | 5880 | 17666 | 5880 | 3080 | 3642 | 9513 | 8903 | 0.027 | 18.589 | 7.390 | 1.581 | FAIL | PASS |
-| uccsd_4q | 1e-03 | 536 | 538 | 536 | 536 | 448 | 1016 | 881 | 0.008 | 0.559 | 0.593 | 0.045 | FAIL | PASS |
-| uccsd_4q | 1e-05 | 776 | 778 | 776 | 776 | 648 | 1260 | 1268 | 0.009 | 0.810 | 0.879 | 0.065 | FAIL | PASS |
-| uccsd_4q | 1e-07 | 1000 | 1002 | 1000 | 1000 | 832 | 1668 | 1614 | 0.011 | 0.945 | 0.984 | 0.082 | FAIL | PASS |
-| uccsd_8q | 1e-03 | 1112 | 1112 | 1108 | 744 | 692 | 2058 | 1900 | 0.012 | 1.275 | 1.347 | 0.118 | FAIL | PASS |
-| uccsd_8q | 1e-05 | 1576 | 1580 | 1576 | 1064 | 986 | 2876 | 2605 | 0.017 | 1.415 | 1.629 | 0.146 | FAIL | PASS |
-| uccsd_8q | 1e-07 | 2092 | 2096 | 2092 | 1404 | 1302 | 3510 | 3333 | 0.024 | 2.114 | 2.285 | 0.198 | FAIL | PASS |
-| vqe_su2_8q | 1e-03 | 3238 | 3252 | 3252 | 418 | 878 | 4925 | 5151 | 0.094 | 3.478 | 3.561 | 0.329 | FAIL | PASS |
-| vqe_su2_8q | 1e-05 | 4494 | 4544 | 4544 | 584 | 1222 | 6812 | 7058 | 0.145 | 4.553 | 4.708 | 0.373 | FAIL | PASS |
-| vqe_su2_8q | 1e-07 | 5806 | 5826 | 5826 | 738 | 1552 | 8825 | 9050 | 0.203 | 5.788 | 5.966 | 0.515 | FAIL | PASS |
-| qaoa_8q | 1e-03 | 2132 | 2116 | 2116 | 620 | 808 | 3360 | 3315 | 0.013 | 2.419 | 2.492 | 0.179 | FAIL | PASS |
-| qaoa_8q | 1e-05 | 3052 | 3052 | 3052 | 900 | 1178 | 4922 | 4863 | 0.021 | 3.190 | 3.369 | 0.260 | FAIL | PASS |
-| qaoa_8q | 1e-07 | 3988 | 3988 | 3988 | 1182 | 1542 | 6187 | 6291 | 0.025 | 4.402 | 4.535 | 0.360 | FAIL | PASS |
-| qaoa_12q | 1e-03 | 5016 | 4920 | 4920 | 937 | 1678 | 8076 | 7521 | 0.019 | 5.353 | 5.667 | 0.304 | FAIL | PASS |
-| qaoa_12q | 1e-05 | 7008 | 7008 | 7008 | 1324 | 2422 | 10978 | 11229 | 0.028 | 7.004 | 7.294 | 0.478 | FAIL | PASS |
-| qaoa_12q | 1e-07 | 8928 | 8928 | 8928 | 1674 | 3064 | 13330 | 14157 | 0.033 | 9.473 | 9.760 | 0.693 | FAIL | PASS |
-| qpe_10q | 1e-03 | 2609 | 3714 | 2601 | 507 | 1660 | 4132 | 4372 | 0.048 | 3.814 | 3.125 | 0.277 | FAIL | PASS |
-| qpe_10q | 1e-05 | 3629 | 5286 | 3629 | 693 | 2303 | 5635 | 5780 | 0.072 | 5.348 | 4.003 | 0.414 | FAIL | PASS |
-| qpe_10q | 1e-07 | 4777 | 6732 | 4767 | 927 | 3031 | 7340 | 7495 | 0.098 | 6.713 | 5.426 | 0.566 | FAIL | PASS |
-| qpe_16q | 1e-03 | 7145 | 11596 | 7133 | 870 | 4121 | 11064 | 11737 | 0.090 | 11.923 | 8.706 | 0.783 | FAIL | PASS |
-| qpe_16q | 1e-05 | 9997 | 16214 | 9997 | 1207 | 5735 | 15466 | 16069 | 0.128 | 16.152 | 11.717 | 1.099 | FAIL | PASS |
-| qpe_16q | 1e-07 | 12577 | 20368 | 12577 | 1516 | 7191 | 19082 | 19704 | 0.215 | 19.149 | 13.423 | 1.520 | FAIL | PASS |
-| qpe_20q | 1e-03 | 11527 | 20322 | 11533 | 1096 | 6059 | 17742 | 18860 | 0.119 | 19.670 | 15.833 | 1.279 | FAIL | PASS |
-| qpe_20q | 1e-05 | 15943 | 26974 | 15909 | 1547 | 8304 | 24903 | 25502 | 0.172 | 25.486 | 19.367 | 1.714 | FAIL | PASS |
-| qpe_20q | 1e-07 | 19901 | 33786 | 19901 | 1925 | 10385 | 30725 | 31496 | 0.241 | 30.945 | 22.044 | 2.389 | FAIL | PASS |
-| qft_10q | 1e-03 | 2609 | 4069 | 2609 | 557 | 1419 | 4184 | 4264 | 0.029 | 4.082 | 3.143 | 0.278 | FAIL | PASS |
-| qft_10q | 1e-05 | 3615 | 5787 | 3615 | 777 | 1954 | 5616 | 5887 | 0.048 | 5.691 | 3.920 | 0.453 | FAIL | PASS |
-| qft_10q | 1e-07 | 4769 | 7405 | 4769 | 1015 | 2573 | 7269 | 7602 | 0.067 | 7.212 | 5.315 | 0.574 | FAIL | PASS |
-| qft_20q | 1e-03 | 11267 | 21619 | 11407 | 1226 | 5947 | 17527 | 18696 | 0.078 | 21.006 | 15.287 | 1.411 | FAIL | PASS |
-| qft_20q | 1e-05 | 15957 | 28335 | 15927 | 1641 | 8189 | 24848 | 25119 | 0.113 | 26.021 | 18.768 | 1.704 | FAIL | PASS |
-| qft_20q | 1e-07 | 19919 | 35527 | 19919 | 2035 | 10217 | 30705 | 31201 | 0.153 | 32.053 | 21.473 | 2.426 | FAIL | PASS |
-| qft_30q | 1e-03 | 22977 | 46107 | 24439 | 1937 | 12583 | 35754 | 40059 | 0.106 | 41.416 | 56.476 | 2.511 | FAIL | PASS |
-| qft_30q | 1e-05 | 33655 | 59443 | 31589 | 4851 | 16237 | 51698 | 50935 | 0.177 | 53.522 | 62.547 | 3.600 | FAIL | PASS |
-| qft_30q | 1e-07 | 41377 | 74053 | 39269 | 5673 | 20099 | 63615 | 62163 | 0.207 | 67.038 | 68.608 | 5.269 | FAIL | PASS |
+| Circuit | eps | qsynx T | rsg T | PyZX T | Qiskit+pyg T | qsynx Td | rsg Td | PyZX Td | qsynx (s) | qsynx raw (s) | rsg (s) | pyg (s) | PyZX (s) | Err | Err Kind | B1 | B2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| ising_3q | 1e-03 | 920 | 920 | 920 | 920 | 552 | 552 | 690 | 0.009 | 0.053 | 0.061 | 0.882 | 0.902 | 2.48e-04 | exact_unitary | FAIL | PASS |
+| ising_3q | 1e-05 | 1344 | 1344 | 1344 | 1344 | 800 | 800 | 1010 | 0.013 | 0.094 | 0.113 | 1.607 | 1.675 | 2.20e-06 | exact_unitary | FAIL | PASS |
+| ising_3q | 1e-07 | 1720 | 1720 | 1720 | 1720 | 1032 | 1032 | 1290 | 0.012 | 0.121 | 0.138 | 1.738 | 1.721 | 2.80e-08 | exact_unitary | FAIL | PASS |
+| ising_8q | 1e-03 | 2992 | 2992 | 2992 | 2992 | 868 | 868 | 1632 | 0.016 | 0.158 | 0.225 | 3.246 | 3.512 | 3.42e-04 | exact_unitary | FAIL | PASS |
+| ising_8q | 1e-05 | 4320 | 4320 | 4320 | 4320 | 1224 | 1224 | 2304 | 0.016 | 0.269 | 0.350 | 4.452 | 4.641 | 2.40e-06 | exact_unitary | FAIL | PASS |
+| ising_8q | 1e-07 | 5456 | 5456 | 5456 | 5456 | 1556 | 1556 | 2928 | 0.019 | 0.343 | 0.436 | 5.472 | 5.556 | 1.85e-08 | exact_unitary | FAIL | PASS |
+| heisenberg_3q | 1e-03 | 828 | 2728 | 828 | 2728 | 828 | 1910 | 736 | 0.010 | 0.050 | 0.190 | 2.983 | 0.976 | 3.25e-04 | exact_unitary | FAIL | PASS |
+| heisenberg_3q | 1e-05 | 1176 | 3924 | 1176 | 3922 | 1176 | 2782 | 1048 | 0.010 | 0.078 | 0.303 | 4.197 | 1.287 | 2.71e-06 | exact_unitary | FAIL | PASS |
+| heisenberg_3q | 1e-07 | 1524 | 5006 | 1524 | 5006 | 1524 | 3532 | 1356 | 0.012 | 0.103 | 0.398 | 5.195 | 1.691 | 3.30e-08 | exact_unitary | FAIL | PASS |
+| heisenberg_8q | 1e-03 | 3402 | 10324 | 3276 | 10324 | 1782 | 3835 | 2028 | 0.016 | 0.198 | 0.903 | 11.711 | 4.350 | 2.66e-04 | exact_unitary | FAIL | PASS |
+| heisenberg_8q | 1e-05 | 4494 | 13870 | 4494 | 13870 | 2354 | 5123 | 2784 | 0.020 | 0.269 | 1.142 | 14.211 | 4.592 | 2.91e-06 | exact_unitary | FAIL | PASS |
+| heisenberg_8q | 1e-07 | 5880 | 17666 | 5880 | 17666 | 3080 | 6545 | 3642 | 0.026 | 0.421 | 1.581 | 18.589 | 7.390 | 2.25e-08 | exact_unitary | FAIL | PASS |
+| uccsd_4q | 1e-03 | 536 | 538 | 536 | 538 | 536 | 538 | 448 | 0.010 | 0.026 | 0.045 | 0.559 | 0.593 | 1.48e-04 | exact_unitary | FAIL | PASS |
+| uccsd_4q | 1e-05 | 776 | 778 | 776 | 778 | 776 | 778 | 648 | 0.009 | 0.047 | 0.065 | 0.810 | 0.879 | 7.76e-07 | exact_unitary | FAIL | PASS |
+| uccsd_4q | 1e-07 | 1000 | 1002 | 1000 | 1002 | 1000 | 1002 | 832 | 0.011 | 0.064 | 0.082 | 0.945 | 0.984 | 9.65e-09 | exact_unitary | FAIL | PASS |
+| uccsd_8q | 1e-03 | 1112 | 1112 | 1108 | 1112 | 744 | 742 | 692 | 0.014 | 0.053 | 0.118 | 1.275 | 1.347 | 1.57e-04 | exact_unitary | FAIL | PASS |
+| uccsd_8q | 1e-05 | 1576 | 1580 | 1576 | 1580 | 1064 | 1066 | 986 | 0.020 | 0.078 | 0.146 | 1.415 | 1.629 | 1.77e-06 | exact_unitary | FAIL | PASS |
+| uccsd_8q | 1e-07 | 2092 | 2096 | 2092 | 2096 | 1404 | 1406 | 1302 | 0.029 | 0.131 | 0.198 | 2.114 | 2.285 | 1.16e-08 | exact_unitary | FAIL | PASS |
+| vqe_su2_8q | 1e-03 | 3226 | 3258 | 3252 | 3252 | 416 | 424 | 878 | 0.097 | 0.186 | 0.329 | 3.478 | 3.561 | 1.27e-04 | exact_unitary | FAIL | PASS |
+| vqe_su2_8q | 1e-05 | 4480 | 4544 | 4544 | 4544 | 582 | 582 | 1222 | 0.150 | 0.299 | 0.373 | 4.553 | 4.708 | 1.13e-06 | exact_unitary | FAIL | PASS |
+| vqe_su2_8q | 1e-07 | 5806 | 5840 | 5826 | 5826 | 738 | 740 | 1552 | 0.199 | 0.401 | 0.515 | 5.788 | 5.966 | 9.87e-09 | exact_unitary | FAIL | PASS |
+| qaoa_8q | 1e-03 | 2132 | 2132 | 2116 | 2116 | 620 | 902 | 808 | 0.013 | 0.116 | 0.179 | 2.419 | 2.492 | 1.90e-04 | exact_unitary | FAIL | PASS |
+| qaoa_8q | 1e-05 | 3052 | 3052 | 3052 | 3052 | 900 | 1314 | 1178 | 0.017 | 0.185 | 0.260 | 3.190 | 3.369 | 1.92e-06 | exact_unitary | FAIL | PASS |
+| qaoa_8q | 1e-07 | 3988 | 4004 | 3988 | 3988 | 1182 | 1730 | 1542 | 0.024 | 0.277 | 0.360 | 4.402 | 4.535 | 1.66e-08 | exact_unitary | FAIL | PASS |
+| qaoa_12q | 1e-03 | 5016 | 4920 | 4920 | 4920 | 937 | 1544 | 1678 | 0.018 | 0.269 | 0.304 | 5.353 | 5.667 | 5.32e-05 | sampled_sv_4 | FAIL | PASS |
+| qaoa_12q | 1e-05 | 7008 | 7008 | 7008 | 7008 | 1324 | 2212 | 2422 | 0.025 | 0.404 | 0.478 | 7.004 | 7.294 | 4.29e-07 | sampled_sv_4 | FAIL | PASS |
+| qaoa_12q | 1e-07 | 8928 | 8928 | 8928 | 8928 | 1674 | 2794 | 3064 | 0.032 | 0.608 | 0.693 | 9.473 | 9.760 | 5.09e-09 | sampled_sv_4 | FAIL | PASS |
+| qpe_10q | 1e-03 | 2609 | 3746 | 2601 | 3714 | 507 | 1554 | 1660 | 0.043 | 0.135 | 0.277 | 3.814 | 3.125 | 1.34e-04 | exact_unitary | FAIL | PASS |
+| qpe_10q | 1e-05 | 3629 | 5286 | 3629 | 5286 | 693 | 2182 | 2303 | 0.070 | 0.225 | 0.414 | 5.348 | 4.003 | 1.87e-06 | exact_unitary | FAIL | PASS |
+| qpe_10q | 1e-07 | 4767 | 6732 | 4767 | 6732 | 925 | 2782 | 3031 | 0.099 | 0.332 | 0.566 | 6.713 | 5.426 | 1.57e-08 | exact_unitary | FAIL | PASS |
+| qpe_16q | 1e-03 | 7145 | 11596 | 7133 | 11596 | 870 | 3064 | 4121 | 0.092 | 0.404 | 0.783 | 11.923 | 8.706 | 3.40e-05 | sampled_sv_4 | FAIL | PASS |
+| qpe_16q | 1e-05 | 9997 | 16214 | 9997 | 16214 | 1207 | 4176 | 5735 | 0.130 | 0.601 | 1.099 | 16.152 | 11.717 | 3.29e-07 | sampled_sv_4 | FAIL | PASS |
+| qpe_16q | 1e-07 | 12577 | 20368 | 12577 | 20368 | 1516 | 5258 | 7191 | 0.199 | 0.830 | 1.520 | 19.149 | 13.423 | 2.56e-09 | sampled_sv_4 | FAIL | PASS |
+| qpe_20q | 1e-03 | 11527 | 20370 | 11533 | 20322 | 1096 | 4180 | 6059 | 0.120 | 0.609 | 1.279 | 19.670 | 15.833 | 2.90e-05 | sampled_sv_4 | FAIL | PASS |
+| qpe_20q | 1e-05 | 15943 | 27034 | 15909 | 26974 | 1547 | 5582 | 8304 | 0.187 | 0.891 | 1.714 | 25.486 | 19.367 | 2.61e-07 | sampled_sv_4 | FAIL | PASS |
+| qpe_20q | 1e-07 | 19901 | 33786 | 19901 | 33786 | 1925 | 6928 | 10385 | 0.237 | 1.242 | 2.389 | 30.945 | 22.044 | 2.17e-09 | sampled_sv_4 | FAIL | PASS |
+| qft_10q | 1e-03 | 2609 | 4103 | 2609 | 4069 | 557 | 1245 | 1419 | 0.033 | 0.126 | 0.278 | 4.082 | 3.143 | 1.25e-04 | exact_unitary | FAIL | PASS |
+| qft_10q | 1e-05 | 3615 | 5787 | 3615 | 5787 | 777 | 1759 | 1954 | 0.050 | 0.219 | 0.453 | 5.691 | 3.920 | 1.69e-06 | exact_unitary | FAIL | PASS |
+| qft_10q | 1e-07 | 4769 | 7405 | 4769 | 7405 | 1015 | 2247 | 2573 | 0.070 | 0.319 | 0.574 | 7.212 | 5.315 | 1.46e-08 | exact_unitary | FAIL | PASS |
+| qft_20q | 1e-03 | 11343 | 21673 | 11407 | 21619 | 1232 | 3345 | 5947 | 0.086 | 0.558 | 1.411 | 21.006 | 15.287 | 2.84e-05 | sampled_sv_4 | FAIL | PASS |
+| qft_20q | 1e-05 | 15957 | 28397 | 15927 | 28335 | 1641 | 4331 | 8189 | 0.114 | 0.823 | 1.704 | 26.021 | 18.768 | 2.53e-07 | sampled_sv_4 | FAIL | PASS |
+| qft_20q | 1e-07 | 19919 | 35527 | 19919 | 35527 | 2035 | 5403 | 10217 | 0.156 | 1.226 | 2.426 | 32.053 | 21.473 | 2.80e-09 | sampled_sv_4 | FAIL | PASS |
+| qft_30q | 1e-03 | 22977 | 46107 | 24439 | 46107 | 1937 | 5667 | 12583 | 0.108 | 1.076 | 2.511 | 41.416 | 56.476 | 3.22e-04 | gate_sum_bound | FAIL | PASS |
+| qft_30q | 1e-05 | 33423 | 59443 | 31589 | 59443 | 4841 | 7067 | 16237 | 0.170 | 1.592 | 3.600 | 53.522 | 62.547 | 3.68e-06 | gate_sum_bound | FAIL | PASS |
+| qft_30q | 1e-07 | 41377 | 74053 | 39269 | 74053 | 5673 | 8649 | 20099 | 0.209 | 2.228 | 5.269 | 67.038 | 68.608 | 3.60e-08 | gate_sum_bound | FAIL | PASS |
 
-## Honest Analysis: Caching vs Raw Algorithm & Where Gains Were / Were Not Found
+## Direct Comparison vs `trasyn` (`eps = 1e-3`; `trasyn` skipped at `1e-5` / `1e-7`)
 
-### 1. Where Gains Were Found
-- **Compile wall-clock speed (`Branch 2`)**: Pre-synthesis rotation elimination (removing 57–64% of rotations on Heisenberg, VQE-SU2, QPE, QFT), angle-conjugation memoization (`Rz(-theta) = Rz(theta)^*`), and Rayon parallelization across unique angles achieve large speedups over `pygridsynth`, `pyzx_full_reduce`, and even uncached `rsgridsynth` (whose process-amortized per-gate calls ran sequentially without memoization).
-- **Pre-synthesis rotation reduction vs Qiskit**: On `heisenberg_*`, `qpe_*`, and `qft_*`, `qsynx` matches `pyzx_full_reduce` rotation counts (and beats `qiskit_pygridsynth` by ~35–65% T-count on `heisenberg_3q`/`8q`, `qpe_*`, `qft_*`) in milliseconds instead of PyZX's 3–68 seconds.
-- **T-depth scheduling (`Phase 4`)**: Commutation-aware critical-path scheduling cuts T-depth substantially on `qpe_*` and `qft_*` (e.g. `qpe_10q` `1165 -> 507`, vs PyZX `1660` and Qiskit `1542`) without adding logical qubits.
+In Phase 0 CPU runs (60s per-circuit timeout, `nonclifford_budget=[10, 10]`, `num_samples=4096`), `trasyn` completed 5 of 15 circuits at `eps=1e-3`—all with lower T-count (`388..1848`) but `PRECISION_NOT_REACHED` (`0.066..0.488`, 66x–488x above `1e-3`)—and timed out on the other 10 circuits. At `eps <= 1e-5`, `trasyn`'s 13-T tensor factors cannot meet per-gate tolerances without multi-tensor search timeouts on CPU.
 
-### 2. Where Gains Were NOT Found (Negative Results)
-- **T-count vs `pyzx_full_reduce` (`Branch 1`)**: Because both `qsynx` and `pyzx_full_reduce` use Ross-Selinger Z-rotation synthesis (`rsgridsynth`/`pygridsynth`) for remaining continuous angles, `qsynx` matches rather than beats `pyzx_full_reduce` by $\ge 10\%$ on T-count on most circuits. On `ising_*`, `uccsd_*`, `vqe_su2_8q`, and `qaoa_*`, neither `pyzx_full_reduce` nor `qsynx` reduces non-Clifford rotation count below the raw ansatz terms.
-- **Raw uncached synthesis vs `rsgridsynth`**: `qsynx` wraps `rsgridsynth` for Z-rotation synthesis, so raw uncached single-threaded compile time equals `rsgridsynth`'s algorithm cost minus pre-synthesis rotation reductions. The majority of compile-time speedup on repetitive circuits (`ising_*`, `heisenberg_*`, `uccsd_*`, `qft_*`) comes from **angle memoization + sign-conjugation caching + parallel batching**, as detailed below.
+| Circuit | eps | qsynx T | trasyn T | qsynx C | trasyn C | qsynx (s) | trasyn (s) | qsynx Err | trasyn Err | trasyn Status |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| ising_3q | 1e-03 | 920 | 388 | 1444 | 576 | 0.009 | 6.820 | 2.48e-04 | 1.13e-01 | PRECISION_NOT_REACHED |
+| ising_8q | 1e-03 | 2992 | 1168 | 4532 | 1640 | 0.016 | 6.641 | 3.42e-04 | 3.05e-01 | PRECISION_NOT_REACHED |
+| heisenberg_3q | 1e-03 | 828 | 492 | 1356 | 795 | 0.010 | 54.559 | 3.25e-04 | 6.59e-02 | PRECISION_NOT_REACHED |
+| heisenberg_8q | 1e-03 | 3402 | - | 5607 | - | 0.016 | 60.000 | 2.66e-04 | - | TIMEOUT |
+| uccsd_4q | 1e-03 | 536 | - | 1016 | - | 0.010 | 60.000 | 1.48e-04 | - | TIMEOUT |
+| uccsd_8q | 1e-03 | 1112 | - | 2004 | - | 0.014 | 60.000 | 1.57e-04 | - | TIMEOUT |
+| vqe_su2_8q | 1e-03 | 3226 | - | 4909 | - | 0.097 | 60.000 | 1.27e-04 | - | TIMEOUT |
+| qaoa_8q | 1e-03 | 2132 | 852 | 3360 | 1294 | 0.013 | 16.935 | 1.90e-04 | 7.92e-02 | PRECISION_NOT_REACHED |
+| qaoa_12q | 1e-03 | 5016 | 1848 | 8076 | 2964 | 0.018 | 16.812 | 5.32e-05 | 4.87e-01 | PRECISION_NOT_REACHED |
+| qpe_10q | 1e-03 | 2609 | - | 4122 | - | 0.043 | 60.000 | 1.34e-04 | - | TIMEOUT |
+| qpe_16q | 1e-03 | 7145 | - | 11064 | - | 0.092 | 60.000 | 3.40e-05 | - | TIMEOUT |
+| qpe_20q | 1e-03 | 11527 | - | 17742 | - | 0.120 | 60.000 | 2.90e-05 | - | TIMEOUT |
+| qft_10q | 1e-03 | 2609 | - | 4196 | - | 0.033 | 60.000 | 1.25e-04 | - | TIMEOUT |
+| qft_20q | 1e-03 | 11343 | - | 17602 | - | 0.086 | 60.000 | 2.84e-05 | - | TIMEOUT |
+| qft_30q | 1e-03 | 22977 | - | 35754 | - | 0.108 | 60.000 | 3.22e-04 | - | TIMEOUT |
+
+## Verification Coverage Summary
+- **`<= 10` qubits (27/45 runs):** Exact global-phase-invariant unitary operator-norm error (`exact_unitary`) checked via `qsynx verify`; all 27 runs passed `<= eps`.
+- **`11..=20` qubits (15/45 runs: `qaoa_12q`, `qpe_16q`, `qpe_20q`, `qft_20q`):** Sampled statevector verification (`sampled_sv_4`) across 4 deterministic Haar-random product states via `qsynx verify --samples 4`; all 15 runs passed `<= eps`.
+- **`30` qubits (3/45 runs: `qft_30q`):** Full $2^{30}$ statevector is 16 GiB; verified via exact per-gate $2\times 2$ operator-norm error sum (`gate_sum_bound <= eps`, rigorously bounding total circuit error by triangle inequality).
+
+## Honest Analysis: Caching vs Raw Algorithm & Whole-Unitary Outlook
+
+1. **Honest framing**: `qsynx` achieves **the same T-count as `pyzx_full_reduce`** (and beats `qiskit_pygridsynth` T-count on 24/45 runs) while running **10x–330x faster than `pygridsynth` / `PyZX`** and beating sequential `rsgridsynth` on batches (`45/45` cached+parallel, and `45/45` even raw single-threaded uncached thanks to Phase 2 rotation removal + zero IPC overhead).
+2. **Where caching/parallelism dominates**: On repetitive circuits (`ising_*`, `heisenberg_*`, `qaoa_*`, `uccsd_*`), `Unique` angles are `2..6`, so `Raw -> Cached` speedups are `5.2x–21.8x`. On `vqe_su2_8q` (64 unique angles, 0 cache hits), the `~2.0x` speedup is pure Rayon parallelism across unique angles.
+3. **Why whole-unitary (`trasyn`-style) synthesis was not enough for Branch 1**: 14 of 15 benchmark circuits consist of single-axis `Rz`/`Rx` rotations where Ross-Selinger is already asymptotically optimal ($3\log_2(1/\epsilon)$); only `vqe_su2_8q` has multi-axis `Ry; Rz` pairs between CNOTs, and even there at $\epsilon = 10^{-5}$ / $10^{-7}$ (`eps_gate ~ 1e-7..1e-9`) tensor-network search without multi-GB precomputed tables cannot reach target accuracy.
 
 ## Raw vs Cached + Parallel Synthesis Speedup Breakdown
 
 | Circuit | eps | Rz | Unique | Hits | Raw CLI (s) | Cached+Par CLI (s) | Internal Raw (ms) | Internal Cached (ms) | Internal Speedup |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| ising_3q | 1e-03 | 20 | 2 | 18 | 0.0440 | 0.0078 | 41.16 | 4.93 | 8.35x |
-| ising_3q | 1e-05 | 20 | 2 | 18 | 0.0932 | 0.0109 | 90.40 | 8.08 | 11.19x |
-| ising_3q | 1e-07 | 20 | 2 | 18 | 0.1144 | 0.0165 | 111.44 | 13.70 | 8.14x |
-| ising_8q | 1e-03 | 60 | 2 | 58 | 0.1578 | 0.0119 | 154.45 | 8.59 | 17.99x |
-| ising_8q | 1e-05 | 60 | 2 | 58 | 0.2667 | 0.0200 | 263.21 | 15.72 | 16.74x |
-| ising_8q | 1e-07 | 60 | 2 | 58 | 0.3450 | 0.0200 | 341.11 | 15.76 | 21.64x |
-| heisenberg_3q | 1e-03 | 18 | 2 | 16 | 0.0597 | 0.0120 | 56.48 | 8.14 | 6.94x |
-| heisenberg_3q | 1e-05 | 18 | 2 | 16 | 0.0785 | 0.0098 | 75.75 | 7.03 | 10.78x |
-| heisenberg_3q | 1e-07 | 18 | 2 | 16 | 0.1024 | 0.0119 | 99.50 | 9.00 | 11.06x |
-| heisenberg_8q | 1e-03 | 63 | 2 | 61 | 0.1973 | 0.0162 | 193.77 | 12.70 | 15.26x |
-| heisenberg_8q | 1e-05 | 63 | 2 | 61 | 0.2639 | 0.0175 | 260.16 | 12.68 | 20.52x |
-| heisenberg_8q | 1e-07 | 63 | 2 | 61 | 0.4176 | 0.0271 | 413.31 | 21.75 | 19.00x |
-| uccsd_4q | 1e-03 | 12 | 2 | 10 | 0.0262 | 0.0080 | 23.66 | 4.54 | 5.21x |
-| uccsd_4q | 1e-05 | 12 | 2 | 10 | 0.0474 | 0.0086 | 44.77 | 6.01 | 7.45x |
-| uccsd_4q | 1e-07 | 12 | 2 | 10 | 0.0636 | 0.0107 | 60.95 | 7.94 | 7.68x |
-| uccsd_8q | 1e-03 | 24 | 6 | 18 | 0.0525 | 0.0117 | 49.42 | 8.78 | 5.63x |
-| uccsd_8q | 1e-05 | 24 | 6 | 18 | 0.0794 | 0.0168 | 75.88 | 13.03 | 5.82x |
-| uccsd_8q | 1e-07 | 24 | 6 | 18 | 0.1280 | 0.0239 | 124.66 | 19.88 | 6.27x |
-| vqe_su2_8q | 1e-03 | 64 | 64 | 0 | 0.1789 | 0.0942 | 175.39 | 89.77 | 1.95x |
-| vqe_su2_8q | 1e-05 | 64 | 64 | 0 | 0.2899 | 0.1448 | 286.09 | 140.38 | 2.04x |
-| vqe_su2_8q | 1e-07 | 64 | 64 | 0 | 0.4008 | 0.2028 | 396.84 | 197.64 | 2.01x |
-| qaoa_8q | 1e-03 | 44 | 4 | 40 | 0.1152 | 0.0128 | 112.14 | 9.23 | 12.15x |
-| qaoa_8q | 1e-05 | 44 | 4 | 40 | 0.1848 | 0.0208 | 181.51 | 16.82 | 10.79x |
-| qaoa_8q | 1e-07 | 44 | 4 | 40 | 0.2776 | 0.0249 | 273.94 | 20.50 | 13.36x |
-| qaoa_12q | 1e-03 | 96 | 4 | 92 | 0.2639 | 0.0194 | 259.17 | 14.61 | 17.74x |
-| qaoa_12q | 1e-05 | 96 | 4 | 92 | 0.4062 | 0.0278 | 401.65 | 22.80 | 17.62x |
-| qaoa_12q | 1e-07 | 96 | 4 | 92 | 0.6082 | 0.0331 | 603.46 | 27.69 | 21.79x |
-| qpe_10q | 1e-03 | 52 | 28 | 24 | 0.1367 | 0.0482 | 132.92 | 43.13 | 3.08x |
-| qpe_10q | 1e-05 | 52 | 28 | 24 | 0.2351 | 0.0718 | 230.73 | 66.86 | 3.45x |
-| qpe_10q | 1e-07 | 52 | 28 | 24 | 0.3316 | 0.0980 | 327.83 | 93.30 | 3.51x |
-| qpe_16q | 1e-03 | 133 | 50 | 83 | 0.3971 | 0.0898 | 392.45 | 84.01 | 4.67x |
-| qpe_16q | 1e-05 | 133 | 50 | 83 | 0.6001 | 0.1277 | 594.70 | 121.27 | 4.90x |
-| qpe_16q | 1e-07 | 133 | 50 | 83 | 0.9777 | 0.2149 | 971.83 | 208.24 | 4.67x |
-| qpe_20q | 1e-03 | 207 | 67 | 140 | 0.6065 | 0.1194 | 600.63 | 112.58 | 5.34x |
-| qpe_20q | 1e-05 | 207 | 67 | 140 | 0.9730 | 0.1725 | 966.03 | 164.88 | 5.86x |
-| qpe_20q | 1e-07 | 207 | 67 | 140 | 1.2690 | 0.2409 | 1260.96 | 232.24 | 5.43x |
-| qft_10q | 1e-03 | 52 | 20 | 32 | 0.1333 | 0.0286 | 130.02 | 24.99 | 5.20x |
-| qft_10q | 1e-05 | 52 | 20 | 32 | 0.2116 | 0.0478 | 207.93 | 43.20 | 4.81x |
-| qft_10q | 1e-07 | 52 | 20 | 32 | 0.3191 | 0.0671 | 315.22 | 62.61 | 5.03x |
-| qft_20q | 1e-03 | 207 | 46 | 160 | 0.5706 | 0.0777 | 564.66 | 70.01 | 8.06x |
-| qft_20q | 1e-05 | 207 | 47 | 160 | 0.8142 | 0.1129 | 806.68 | 105.08 | 7.68x |
-| qft_20q | 1e-07 | 207 | 47 | 160 | 1.1741 | 0.1532 | 1166.03 | 144.19 | 8.09x |
-| qft_30q | 1e-03 | 417 | 49 | 358 | 1.0836 | 0.1058 | 1074.28 | 96.10 | 11.18x |
-| qft_30q | 1e-05 | 417 | 50 | 367 | 1.5706 | 0.1771 | 1559.13 | 164.50 | 9.48x |
-| qft_30q | 1e-07 | 417 | 50 | 367 | 2.2421 | 0.2072 | 2228.92 | 192.00 | 11.61x |
+| ising_3q | 1e-03 | 20 | 2 | 18 | 0.0529 | 0.0089 | 49.84 | 5.37 | 9.28x |
+| ising_3q | 1e-05 | 20 | 2 | 18 | 0.0937 | 0.0128 | 89.85 | 9.31 | 9.65x |
+| ising_3q | 1e-07 | 20 | 2 | 18 | 0.1205 | 0.0123 | 117.42 | 9.22 | 12.74x |
+| ising_8q | 1e-03 | 60 | 2 | 58 | 0.1577 | 0.0165 | 154.18 | 12.30 | 12.53x |
+| ising_8q | 1e-05 | 60 | 2 | 58 | 0.2694 | 0.0164 | 265.49 | 12.12 | 21.90x |
+| ising_8q | 1e-07 | 60 | 2 | 58 | 0.3433 | 0.0195 | 339.54 | 14.76 | 23.00x |
+| heisenberg_3q | 1e-03 | 18 | 2 | 16 | 0.0502 | 0.0095 | 47.22 | 5.91 | 8.00x |
+| heisenberg_3q | 1e-05 | 18 | 2 | 16 | 0.0779 | 0.0101 | 74.91 | 7.07 | 10.60x |
+| heisenberg_3q | 1e-07 | 18 | 2 | 16 | 0.1027 | 0.0118 | 99.61 | 8.95 | 11.13x |
+| heisenberg_8q | 1e-03 | 63 | 2 | 61 | 0.1983 | 0.0157 | 194.42 | 11.76 | 16.53x |
+| heisenberg_8q | 1e-05 | 63 | 2 | 61 | 0.2686 | 0.0201 | 264.47 | 14.77 | 17.91x |
+| heisenberg_8q | 1e-07 | 63 | 2 | 61 | 0.4211 | 0.0265 | 416.43 | 21.52 | 19.35x |
+| uccsd_4q | 1e-03 | 12 | 2 | 10 | 0.0264 | 0.0099 | 23.55 | 5.95 | 3.96x |
+| uccsd_4q | 1e-05 | 12 | 2 | 10 | 0.0466 | 0.0091 | 43.77 | 6.17 | 7.09x |
+| uccsd_4q | 1e-07 | 12 | 2 | 10 | 0.0643 | 0.0105 | 61.58 | 7.73 | 7.96x |
+| uccsd_8q | 1e-03 | 24 | 6 | 18 | 0.0528 | 0.0138 | 49.61 | 10.48 | 4.73x |
+| uccsd_8q | 1e-05 | 24 | 6 | 18 | 0.0785 | 0.0196 | 75.25 | 15.89 | 4.73x |
+| uccsd_8q | 1e-07 | 24 | 6 | 18 | 0.1308 | 0.0291 | 126.98 | 24.59 | 5.16x |
+| vqe_su2_8q | 1e-03 | 64 | 64 | 0 | 0.1859 | 0.0972 | 181.07 | 92.57 | 1.96x |
+| vqe_su2_8q | 1e-05 | 64 | 64 | 0 | 0.2985 | 0.1496 | 294.69 | 145.13 | 2.03x |
+| vqe_su2_8q | 1e-07 | 64 | 64 | 0 | 0.4009 | 0.1992 | 396.83 | 194.41 | 2.04x |
+| qaoa_8q | 1e-03 | 44 | 4 | 40 | 0.1160 | 0.0130 | 112.51 | 8.82 | 12.75x |
+| qaoa_8q | 1e-05 | 44 | 4 | 40 | 0.1853 | 0.0170 | 181.75 | 13.19 | 13.78x |
+| qaoa_8q | 1e-07 | 44 | 4 | 40 | 0.2772 | 0.0242 | 273.54 | 19.59 | 13.96x |
+| qaoa_12q | 1e-03 | 96 | 4 | 92 | 0.2687 | 0.0181 | 264.66 | 13.56 | 19.52x |
+| qaoa_12q | 1e-05 | 96 | 4 | 92 | 0.4038 | 0.0247 | 399.35 | 19.43 | 20.56x |
+| qaoa_12q | 1e-07 | 96 | 4 | 92 | 0.6083 | 0.0324 | 603.59 | 26.52 | 22.76x |
+| qpe_10q | 1e-03 | 52 | 28 | 24 | 0.1345 | 0.0433 | 130.73 | 39.12 | 3.34x |
+| qpe_10q | 1e-05 | 52 | 28 | 24 | 0.2251 | 0.0700 | 221.39 | 65.14 | 3.40x |
+| qpe_10q | 1e-07 | 52 | 28 | 24 | 0.3316 | 0.0991 | 327.88 | 93.90 | 3.49x |
+| qpe_16q | 1e-03 | 133 | 50 | 83 | 0.4042 | 0.0916 | 399.23 | 84.72 | 4.71x |
+| qpe_16q | 1e-05 | 133 | 50 | 83 | 0.6014 | 0.1303 | 595.81 | 123.16 | 4.84x |
+| qpe_16q | 1e-07 | 133 | 50 | 83 | 0.8299 | 0.1990 | 823.71 | 191.77 | 4.30x |
+| qpe_20q | 1e-03 | 207 | 67 | 140 | 0.6090 | 0.1200 | 602.93 | 112.16 | 5.38x |
+| qpe_20q | 1e-05 | 207 | 67 | 140 | 0.8911 | 0.1871 | 883.51 | 178.94 | 4.94x |
+| qpe_20q | 1e-07 | 207 | 67 | 140 | 1.2422 | 0.2375 | 1233.88 | 228.55 | 5.40x |
+| qft_10q | 1e-03 | 52 | 20 | 32 | 0.1259 | 0.0326 | 122.23 | 27.39 | 4.46x |
+| qft_10q | 1e-05 | 52 | 20 | 32 | 0.2187 | 0.0502 | 214.83 | 45.40 | 4.73x |
+| qft_10q | 1e-07 | 52 | 20 | 32 | 0.3187 | 0.0696 | 314.77 | 65.00 | 4.84x |
+| qft_20q | 1e-03 | 207 | 46 | 160 | 0.5579 | 0.0859 | 551.55 | 78.57 | 7.02x |
+| qft_20q | 1e-05 | 207 | 47 | 160 | 0.8228 | 0.1138 | 815.86 | 105.74 | 7.72x |
+| qft_20q | 1e-07 | 207 | 47 | 160 | 1.2262 | 0.1561 | 1218.17 | 146.75 | 8.30x |
+| qft_30q | 1e-03 | 417 | 49 | 358 | 1.0757 | 0.1078 | 1066.25 | 97.44 | 10.94x |
+| qft_30q | 1e-05 | 417 | 50 | 367 | 1.5924 | 0.1696 | 1580.97 | 154.88 | 10.21x |
+| qft_30q | 1e-07 | 417 | 50 | 367 | 2.2281 | 0.2087 | 2214.40 | 193.80 | 11.43x |

@@ -16,6 +16,7 @@ pub use passes::{
 };
 pub use tableau::{CliffordTableau, Pauli1q, PauliString};
 pub use verify::{
-    gate_1q_matrix, phase_invariant_op_error_2x2, simulate_unitary, verify_circuit,
-    verify_clifford_region, VerifyReport, MAX_EXACT_UNITARY_QUBITS,
+    apply_circuit_to_statevector, gate_1q_matrix, phase_invariant_op_error_2x2, simulate_unitary,
+    verify_circuit, verify_clifford_region, verify_sampled_statevector, SampledVerifyReport,
+    VerifyReport, MAX_EXACT_UNITARY_QUBITS, MAX_STATEVECTOR_QUBITS,
 };
