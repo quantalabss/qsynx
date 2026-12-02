@@ -1,0 +1,15 @@
+# Pinned baseline tool versions for qsynx Phase 0 benchmarks
+# Licenses verified:
+# - qiskit: Apache-2.0
+# - pygridsynth: MIT
+# - pyzx: Apache-2.0
+# - trasyn: MIT
+# - mqt-bench: MIT
+qiskit==2.6.2
+pygridsynth==2.0.0
+pyzx==0.10.7
+trasyn==0.3.0
+mqt-bench==2.2.3
+numpy==2.2.6
+scipy==1.15.3
+mpmath==1.4.1

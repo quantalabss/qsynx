@@ -1,0 +1,15 @@
+/target
+/Cargo.lock
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.so
+*.pyd
+.pytest_cache/
+.ruff_cache/
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/target/
+*.profraw
+*.profdata
