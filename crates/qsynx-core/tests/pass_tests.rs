@@ -1,15 +1,17 @@
 use qsynx_core::{
     optimize_pre_synthesis, verify_circuit, CancelInversesPass, Circuit, Clifford1q,
     CommuteCliffordsPass, FusePhaseGadgetsPass, Gate, MergeSamePauliPass, Pass,
+    TDepthSchedulerPass,
 };
 use std::f64::consts::PI;
 
 fn check_all_passes_preserve_unitary(c: &Circuit) {
-    let passes: [&dyn Pass; 4] = [
+    let passes: [&dyn Pass; 5] = [
         &CancelInversesPass,
         &CommuteCliffordsPass,
         &FusePhaseGadgetsPass,
         &MergeSamePauliPass,
+        &TDepthSchedulerPass,
     ];
     for p in passes {
         let (out, _rep) = p.run(c).unwrap();
@@ -138,4 +140,27 @@ fn test_t_gates_merge_across_pauli_frame() {
     assert_eq!(out.stats().t_count, 0);
     assert_eq!(out.rz_count(), 1);
     let _ = PI;
+}
+
+#[test]
+fn test_t_depth_scheduler_reduces_t_depth_via_commutation() {
+    // q1 has 2 sequential T gates separated by H: T(1); H(1); T(1) -> t_layer[1] = 2.
+    // Then CNOT(0, 1); T(0): naively CNOT raises t_layer[0] to 2, so T(0) is at layer 3 (T-depth 3)!
+    // Commuting T(0) before CNOT(0, 1) puts T(0) in layer 1 in parallel with T(1) -> T-depth 2!
+    let c = Circuit::from_gates(
+        2,
+        vec![
+            Gate::T { target: 1 },
+            Gate::Clifford1q { gate: Clifford1q::H, target: 1 },
+            Gate::T { target: 1 },
+            Gate::Cnot { control: 0, target: 1 },
+            Gate::T { target: 0 },
+        ],
+    )
+    .unwrap();
+    assert_eq!(c.stats().t_depth, 3);
+    let (sched, _) = TDepthSchedulerPass.run(&c).unwrap();
+    verify_circuit(&c, &sched, 1e-12).unwrap();
+    assert_eq!(sched.stats().t_depth, 2);
+    assert_eq!(sched.num_qubits, 2);
 }

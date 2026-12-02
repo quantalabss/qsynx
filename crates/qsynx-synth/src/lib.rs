@@ -1,8 +1,9 @@
 pub mod unitary1q;
 
 use qsynx_core::{
-    gate_1q_matrix, normalize_angle, phase_invariant_op_error_2x2, CancelInversesPass, Circuit,
-    Clifford1q, Gate, Pass, QsynxError,
+    gate_1q_matrix, normalize_angle, optimize_pre_synthesis, phase_invariant_op_error_2x2,
+    CancelInversesPass, Circuit, Clifford1q, Gate, Pass, PassReport, QsynxError,
+    TDepthSchedulerPass,
 };
 use rayon::prelude::*;
 use rsgridsynth::config::config_from_theta_epsilon;
@@ -498,4 +499,63 @@ pub fn synthesize_circuit_with<S: RotSynthesizer>(
     };
 
     Ok((out, stats))
+}
+
+/// JSON resource report produced by the full compilation pipeline.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ResourceReport {
+    pub t_count: usize,
+    pub t_depth: usize,
+    pub logical_qubits: usize,
+    pub clifford_count: usize,
+    pub cnot_count: usize,
+    pub total_gates: usize,
+    pub eps: f64,
+    pub error_bound: f64,
+    pub t_depth_before_schedule: usize,
+    pub compile_wall_ns: u64,
+    pub synth_stats: SynthStats,
+    pub pass_reports: Vec<PassReport>,
+}
+
+/// Full end-to-end compilation pipeline:
+/// 1. Phase 2 pre-synthesis rotation optimization (`optimize_pre_synthesis`)
+/// 2. Phase 3 batched/memoized synthesis (`synthesize_circuit_with`)
+/// 3. Phase 4 commutation-aware T-layer scheduling (`TDepthSchedulerPass`)
+pub fn compile_circuit(
+    circuit: &Circuit,
+    eps: f64,
+    config: SynthConfig,
+) -> Result<(Circuit, ResourceReport), QsynxError> {
+    if !eps.is_finite() || eps <= 0.0 {
+        return Err(QsynxError::InvalidEpsilon { eps });
+    }
+    let t0 = Instant::now();
+    let (pre_opt, mut pass_reports) = optimize_pre_synthesis(circuit)?;
+    let synth = RsGridsynthSynthesizer;
+    let (synthed, synth_stats) = synthesize_circuit_with(&pre_opt, eps, &synth, config)?;
+    let t_depth_before_schedule = synthed.stats().t_depth;
+    let (scheduled, sched_rep) = TDepthSchedulerPass.run(&synthed)?;
+    pass_reports.push(sched_rep);
+    // Re-run light cleanup in case scheduling brought T/Tdg or inverse Cliffords adjacent
+    let (final_circ, clean_rep) = CancelInversesPass.run(&scheduled)?;
+    pass_reports.push(clean_rep);
+
+    let final_stats = final_circ.stats();
+    let report = ResourceReport {
+        t_count: final_stats.t_count,
+        t_depth: final_stats.t_depth,
+        logical_qubits: final_stats.logical_qubits,
+        clifford_count: final_stats.clifford_count,
+        cnot_count: final_stats.cnot_count,
+        total_gates: final_stats.total_gates,
+        eps,
+        error_bound: synth_stats.error_bound,
+        t_depth_before_schedule,
+        compile_wall_ns: t0.elapsed().as_nanos() as u64,
+        synth_stats,
+        pass_reports,
+    };
+
+    Ok((final_circ, report))
 }

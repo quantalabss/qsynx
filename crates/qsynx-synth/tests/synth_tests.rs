@@ -1,9 +1,9 @@
 use qsynx_core::{optimize_pre_synthesis, verify_circuit, Circuit, Clifford1q, Gate};
 use qsynx_io::parse_qasm;
 use qsynx_synth::{
-    compress_1q_blocks, conjugate_sequence, exact_pi4_rz, synthesize_circuit_with,
-    try_exact_small_t_1q, zyz_euler_decompose, MemoizedSynthesizer, RotSynthesizer,
-    RsGridsynthSynthesizer, SynthConfig,
+    compile_circuit, compress_1q_blocks, conjugate_sequence, exact_pi4_rz,
+    synthesize_circuit_with, try_exact_small_t_1q, zyz_euler_decompose, MemoizedSynthesizer,
+    RotSynthesizer, RsGridsynthSynthesizer, SynthConfig,
 };
 use std::f64::consts::PI;
 use std::path::Path;
@@ -153,6 +153,36 @@ fn test_batch_synthesis_raw_vs_cached_and_verifier() {
         println!(
             "{:<14} {:>6} {:>7} {:>7} {:>10.2} {:>10.2} {:>7.2}x",
             name, st_cached.total_rz, st_cached.unique_angles, st_cached.cache_hits, raw_ms, cached_ms, speedup
+        );
+    }
+}
+
+#[test]
+fn test_full_compile_pipeline_t_depth_and_report() {
+    let bench_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("bench/circuits");
+
+    for name in ["ising_3q", "heisenberg_3q", "uccsd_4q", "qpe_10q", "qft_10q"] {
+        let src = std::fs::read_to_string(bench_dir.join(format!("{name}.qasm"))).unwrap();
+        let c = parse_qasm(&src).unwrap();
+        let (compiled, report) = compile_circuit(&c, 1e-3, SynthConfig::default()).unwrap();
+        assert!(compiled.is_clifford_t());
+        assert_eq!(compiled.num_qubits, c.num_qubits);
+        assert_eq!(report.logical_qubits, c.num_qubits);
+        assert!(report.t_depth <= report.t_depth_before_schedule);
+        assert!(report.error_bound <= 1e-3);
+        verify_circuit(&c, &compiled, 1e-3).unwrap();
+        println!(
+            "full pipeline {name}: T={}, Td={} (before_sched={}), C={}, err_bound={:.3e}",
+            report.t_count,
+            report.t_depth,
+            report.t_depth_before_schedule,
+            report.clifford_count,
+            report.error_bound
         );
     }
 }

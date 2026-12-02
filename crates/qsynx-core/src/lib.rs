@@ -12,7 +12,7 @@ pub use metrics::ResourceStats;
 pub use pass::{Pass, PassReport};
 pub use passes::{
     optimize_pre_synthesis, CancelInversesPass, CommuteCliffordsPass, FusePhaseGadgetsPass,
-    MergeSamePauliPass,
+    MergeSamePauliPass, TDepthSchedulerPass,
 };
 pub use tableau::{CliffordTableau, Pauli1q, PauliString};
 pub use verify::{

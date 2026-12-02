@@ -1,13 +1,17 @@
 use clap::{Parser, Subcommand};
-use qsynx_core::{verify_circuit, Circuit, QsynxError};
+use qsynx_core::verify_circuit;
 use qsynx_io::{emit_qasm3, parse_qasm};
-use qsynx_synth::{RotSynthesizer, RsGridsynthSynthesizer};
+use qsynx_synth::{compile_circuit, SynthConfig};
 use std::fs;
 use std::path::PathBuf;
 use std::process;
 
 #[derive(Parser)]
-#[command(name = "qsynx", version, about = "SDK-agnostic fault-tolerant Clifford+T circuit compiler")]
+#[command(
+    name = "qsynx",
+    version,
+    about = "SDK-agnostic fault-tolerant Clifford+T quantum circuit compiler"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -20,7 +24,7 @@ enum Commands {
         /// Path to input OpenQASM file
         input: PathBuf,
     },
-    /// Compile an OpenQASM 2.0/3.0 circuit into Clifford+T OpenQASM 3.0
+    /// Compile an OpenQASM 2.0/3.0 circuit into Clifford+T OpenQASM 3.0 and optional JSON report
     Compile {
         /// Path to input OpenQASM file
         input: PathBuf,
@@ -30,6 +34,15 @@ enum Commands {
         /// Optional output OpenQASM 3.0 path (defaults to stdout)
         #[arg(short, long)]
         output: Option<PathBuf>,
+        /// Optional path to write JSON resource report (prints to stderr if omitted with stdout output)
+        #[arg(long)]
+        report: Option<PathBuf>,
+        /// Disable synthesis angle memoization cache (for benchmarking)
+        #[arg(long)]
+        no_cache: bool,
+        /// Disable Rayon parallel synthesis (for benchmarking)
+        #[arg(long)]
+        no_parallel: bool,
     },
     /// Verify equivalence of two OpenQASM circuits up to global phase
     Verify {
@@ -43,28 +56,6 @@ enum Commands {
     },
 }
 
-fn compile_basic(circuit: &Circuit, eps: f64) -> Result<Circuit, QsynxError> {
-    if !eps.is_finite() || eps <= 0.0 {
-        return Err(QsynxError::InvalidEpsilon { eps });
-    }
-    let n_rz = circuit.rz_count().max(1);
-    let eps_gate = eps / (n_rz as f64);
-    let synth = RsGridsynthSynthesizer;
-    let mut out = Circuit::new(circuit.num_qubits);
-    out.qreg_name = circuit.qreg_name.clone();
-    for &gate in &circuit.gates {
-        match gate {
-            qsynx_core::Gate::Rz { angle, target } => {
-                for g in synth.synthesize_rz(angle, eps_gate)? {
-                    out.push_gate(g.into_gate(target))?;
-                }
-            }
-            other => out.push_gate(other)?,
-        }
-    }
-    Ok(out)
-}
-
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     match cli.command {
@@ -73,15 +64,34 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let circuit = parse_qasm(&src)?;
             println!("{}", serde_json::to_string_pretty(&circuit.stats())?);
         }
-        Commands::Compile { input, eps, output } => {
+        Commands::Compile {
+            input,
+            eps,
+            output,
+            report,
+            no_cache,
+            no_parallel,
+        } => {
             let src = fs::read_to_string(&input)?;
             let circuit = parse_qasm(&src)?;
-            let compiled = compile_basic(&circuit, eps)?;
+            let cfg = SynthConfig {
+                use_cache: !no_cache,
+                parallel: !no_parallel,
+                compress_1q: true,
+                post_cleanup: true,
+            };
+            let (compiled, rep) = compile_circuit(&circuit, eps, cfg)?;
             let qasm_out = emit_qasm3(&compiled);
             if let Some(path) = output {
                 fs::write(path, qasm_out)?;
             } else {
                 print!("{qasm_out}");
+            }
+            let rep_json = serde_json::to_string_pretty(&rep)?;
+            if let Some(rep_path) = report {
+                fs::write(rep_path, rep_json)?;
+            } else {
+                eprintln!("{rep_json}");
             }
         }
         Commands::Verify {
