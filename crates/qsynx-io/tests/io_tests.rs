@@ -24,19 +24,28 @@ fn test_parse_qasm2_and_qasm3_roundtrip() {
         ryy(0.3) q[1], q[2];
         rzz(-0.4) q[0], q[2];
         ccx q[0], q[1], q[2];
-        barrier q;
         measure q -> c;
     "#;
 
     let c2 = parse_qasm(q2).unwrap();
     assert_eq!(c2.num_qubits, 3);
+    assert_eq!(c2.measures.len(), 3);
     let emitted3 = emit_qasm3(&c2);
+    assert!(emitted3.contains("measure q[0]"));
     let c3 = parse_qasm(&emitted3).unwrap();
     verify_circuit(&c2, &c3, 1e-12).unwrap();
 
     let emitted2 = emit_qasm2(&c3);
     let c2_rt = parse_qasm(&emitted2).unwrap();
     verify_circuit(&c2, &c2_rt, 1e-12).unwrap();
+}
+
+#[test]
+fn test_barrier_is_rejected_not_silently_dropped() {
+    let q2 =
+        "OPENQASM 2.0;\ninclude \"qelib1.inc\";\nqreg q[2];\nh q[0];\nbarrier q;\ncx q[0], q[1];\n";
+    let err = parse_qasm(q2).unwrap_err();
+    assert!(matches!(err, QsynxError::UnsupportedFeature { .. }));
 }
 
 #[test]
@@ -62,7 +71,7 @@ fn test_parse_qasm3_single_qubits_and_custom_gates() {
     assert_eq!(c.num_qubits, 2);
 
     // Compare against explicit bell + rz(pi/2) -> s
-    let expected = Circuit::from_gates(
+    let mut expected = Circuit::from_gates(
         2,
         vec![
             Gate::Clifford1q {
@@ -80,6 +89,8 @@ fn test_parse_qasm3_single_qubits_and_custom_gates() {
         ],
     )
     .unwrap();
+    expected.cregs = vec![("m".to_string(), 2)];
+    expected.measures = vec![(0, "m".to_string(), 0), (1, "m".to_string(), 1)];
     verify_circuit(&c, &expected, 1e-12).unwrap();
 }
 

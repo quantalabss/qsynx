@@ -1,0 +1,18 @@
+qsynx
+Copyright 2026 qsynx contributors
+
+This product includes or depends on third-party open-source software:
+
+1. rsgridsynth (MIT License)
+   Copyright (c) 2024-2025 Shun Yamamoto, Nobuyuki Yoshioka, and IBM
+   https://github.com/qiskit-community/rsgridsynth
+
+2. nalgebra (Apache License, Version 2.0)
+   https://github.com/dimforge/nalgebra
+
+3. dashu-int / ibig-rs (MIT License, transitive dependency via rsgridsynth)
+   Copyright (c) 2020 Tomek Czajka
+   https://github.com/cmpute/dashu
+
+4. cfg_aliases / tectonic_cfg_support (MIT License, transitive build dependency)
+   https://github.com/katharostech/cfg_aliases

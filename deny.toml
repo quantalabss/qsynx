@@ -13,28 +13,9 @@ allow = [
     "Zlib",
     "MPL-2.0",
     "CDLA-Permissive-2.0",
+    "Unlicense",
 ]
 confidence-threshold = 0.8
-
-[[licenses.exceptions]]
-allow = ["LicenseRef-Proprietary-TBD"]
-name = "qsynx-core"
-
-[[licenses.exceptions]]
-allow = ["LicenseRef-Proprietary-TBD"]
-name = "qsynx-io"
-
-[[licenses.exceptions]]
-allow = ["LicenseRef-Proprietary-TBD"]
-name = "qsynx-synth"
-
-[[licenses.exceptions]]
-allow = ["LicenseRef-Proprietary-TBD"]
-name = "qsynx-cli"
-
-[[licenses.exceptions]]
-allow = ["LicenseRef-Proprietary-TBD"]
-name = "qsynx-py"
 
 [bans]
 multiple-versions = "warn"

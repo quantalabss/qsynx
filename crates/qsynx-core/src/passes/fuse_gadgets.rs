@@ -51,8 +51,7 @@ impl Pass for FusePhaseGadgetsPass {
             }
         }
 
-        let mut tmp = Circuit::new(n);
-        tmp.qreg_name = circuit.qreg_name.clone();
+        let mut tmp = Circuit::empty_like(circuit);
         for g in out_gates {
             tmp.push_gate(g)?;
         }

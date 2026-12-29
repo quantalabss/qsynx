@@ -46,8 +46,7 @@ impl Pass for CancelInversesPass {
             work = next;
         }
 
-        let mut out = Circuit::new(circuit.num_qubits);
-        out.qreg_name = circuit.qreg_name.clone();
+        let mut out = Circuit::empty_like(circuit);
         for g in work {
             out.push_gate(g)?;
         }

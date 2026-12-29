@@ -157,8 +157,7 @@ impl Pass for TDepthSchedulerPass {
 
         debug_assert_eq!(scheduled_gates.len(), m, "DAG must schedule all gates");
 
-        let mut out = Circuit::new(n);
-        out.qreg_name = circuit.qreg_name.clone();
+        let mut out = Circuit::empty_like(circuit);
         for g in scheduled_gates {
             out.push_gate(g)?;
         }

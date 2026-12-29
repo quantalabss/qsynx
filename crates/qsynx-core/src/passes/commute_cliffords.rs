@@ -31,8 +31,7 @@ impl Pass for CommuteCliffordsPass {
             // 1. Push diagonal gates (Rz, T, Tdg, Z, S, Sdg) past CNOT controls toward the left
             //    and X/Y/Z/S/Sdg past Rz to expose merges.
             gates = commute_step(gates);
-            let mut tmp = Circuit::new(circuit.num_qubits);
-            tmp.qreg_name = circuit.qreg_name.clone();
+            let mut tmp = Circuit::empty_like(circuit);
             for g in gates {
                 tmp.push_gate(g)?;
             }
@@ -47,8 +46,7 @@ impl Pass for CommuteCliffordsPass {
             }
         }
 
-        let mut out = Circuit::new(circuit.num_qubits);
-        out.qreg_name = circuit.qreg_name.clone();
+        let mut out = Circuit::empty_like(circuit);
         for g in gates {
             out.push_gate(g)?;
         }

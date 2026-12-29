@@ -280,8 +280,7 @@ impl Pass for MergeSamePauliPass {
             }
         }
 
-        let mut tmp = Circuit::new(circuit.num_qubits);
-        tmp.qreg_name = circuit.qreg_name.clone();
+        let mut tmp = Circuit::empty_like(circuit);
         for (g, rem) in new_gates.into_iter().zip(remove_flags) {
             if !rem {
                 tmp.push_gate(g)?;

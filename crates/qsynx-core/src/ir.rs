@@ -148,7 +148,12 @@ pub fn normalize_angle(theta: f64) -> f64 {
 pub struct Circuit {
     pub num_qubits: usize,
     pub qreg_name: String,
+    #[serde(default)]
+    pub cregs: Vec<(String, usize)>,
     pub gates: Vec<Gate>,
+    /// Terminal measurements as `(qubit_idx, creg_name, cbit_idx)`.
+    #[serde(default)]
+    pub measures: Vec<(usize, String, usize)>,
 }
 
 impl Circuit {
@@ -158,7 +163,21 @@ impl Circuit {
         Self {
             num_qubits,
             qreg_name: "q".to_string(),
+            cregs: Vec::new(),
             gates: Vec::new(),
+            measures: Vec::new(),
+        }
+    }
+
+    /// Creates an empty circuit preserving qubit count, register metadata, and terminal measurements.
+    #[must_use]
+    pub fn empty_like(other: &Self) -> Self {
+        Self {
+            num_qubits: other.num_qubits,
+            qreg_name: other.qreg_name.clone(),
+            cregs: other.cregs.clone(),
+            gates: Vec::new(),
+            measures: other.measures.clone(),
         }
     }
 

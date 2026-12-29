@@ -10,7 +10,7 @@ pub enum Pauli1q {
 }
 
 impl Pauli1q {
-    fn conj_1q(self, gate: Clifford1q) -> (bool, Self) {
+    pub(crate) fn conj_1q(self, gate: Clifford1q) -> (bool, Self) {
         // Computes G P G^\dagger = (-1)^sign * P'
         match (gate, self) {
             (_, Self::I) => (false, Self::I),
@@ -41,7 +41,7 @@ impl Pauli1q {
         }
     }
 
-    fn conj_cnot(pc: Self, pt: Self) -> (bool, Self, Self) {
+    pub(crate) fn conj_cnot(pc: Self, pt: Self) -> (bool, Self, Self) {
         // Computes CNOT(c, t) (Pc \otimes Pt) CNOT(c, t)^\dagger
         match (pc, pt) {
             (Self::I, Self::I) => (false, Self::I, Self::I),

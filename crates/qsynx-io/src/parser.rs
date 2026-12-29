@@ -292,6 +292,8 @@ struct Parser {
     total_qubits: usize,
     primary_qreg: Option<String>,
     cregs: HashMap<String, usize>,
+    creg_order: Vec<(String, usize)>,
+    measures: Vec<(usize, String, usize)>,
     custom_gates: HashMap<String, CustomGateDef>,
     saw_measure: bool,
 }
@@ -305,6 +307,8 @@ impl Parser {
             total_qubits: 0,
             primary_qreg: None,
             cregs: HashMap::new(),
+            creg_order: Vec::new(),
+            measures: Vec::new(),
             custom_gates: HashMap::new(),
             saw_measure: false,
         }
@@ -377,6 +381,8 @@ impl Parser {
         if let Some(name) = self.primary_qreg {
             circuit.qreg_name = name;
         }
+        circuit.cregs = self.creg_order;
+        circuit.measures = self.measures;
         for g in gates {
             circuit.push_gate(g)?;
         }
@@ -436,7 +442,7 @@ impl Parser {
                     let size = self.expect_usize()?;
                     self.expect_kind(TokKind::RBracket, "`]`")?;
                     self.expect_kind(TokKind::Semicolon, "`;`")?;
-                    self.cregs.insert(name, size);
+                    self.declare_creg(name, size);
                     Ok(())
                 }
                 "qubit" => {
@@ -465,26 +471,21 @@ impl Parser {
                     };
                     let (name, _, _) = self.expect_ident()?;
                     self.expect_kind(TokKind::Semicolon, "`;`")?;
-                    self.cregs.insert(name, size);
+                    self.declare_creg(name, size);
                     Ok(())
                 }
-                "barrier" => {
-                    self.advance();
-                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof
-                    {
-                        self.advance();
-                    }
-                    self.expect_kind(TokKind::Semicolon, "`;`")?;
-                    Ok(())
-                }
+                "barrier" => Err(QsynxError::UnsupportedFeature {
+                    line: tok.line,
+                    feature: "statement `barrier` is not supported in unitary compiler".to_string(),
+                }),
                 "measure" => {
                     self.advance();
                     self.saw_measure = true;
-                    while self.peek().kind != TokKind::Semicolon && self.peek().kind != TokKind::Eof
-                    {
-                        self.advance();
-                    }
+                    let (qname, qidx, qline, qcol) = self.parse_reg_ref()?;
+                    self.expect_kind(TokKind::Arrow, "`->`")?;
+                    let (cname, cidx, cline, ccol) = self.parse_reg_ref()?;
                     self.expect_kind(TokKind::Semicolon, "`;`")?;
+                    self.record_measure(&qname, qidx, qline, qcol, &cname, cidx, cline, ccol)?;
                     Ok(())
                 }
                 "reset" | "if" | "for" | "while" => Err(QsynxError::UnsupportedFeature {
@@ -505,12 +506,19 @@ impl Parser {
                     // Check OpenQASM 3.0 `c = measure q;`
                     if self.looks_like_qasm3_measure() {
                         self.saw_measure = true;
-                        while self.peek().kind != TokKind::Semicolon
-                            && self.peek().kind != TokKind::Eof
-                        {
-                            self.advance();
+                        let (cname, cidx, cline, ccol) = self.parse_reg_ref()?;
+                        self.expect_kind(TokKind::Eq, "`=`")?;
+                        let mtok = self.advance();
+                        if !matches!(&mtok.kind, TokKind::Ident(s) if s == "measure") {
+                            return Err(QsynxError::ParseError {
+                                line: mtok.line,
+                                column: mtok.col,
+                                message: "expected `measure`".to_string(),
+                            });
                         }
+                        let (qname, qidx, qline, qcol) = self.parse_reg_ref()?;
                         self.expect_kind(TokKind::Semicolon, "`;`")?;
+                        self.record_measure(&qname, qidx, qline, qcol, &cname, cidx, cline, ccol)?;
                         return Ok(());
                     }
                     if self.saw_measure {
@@ -544,6 +552,120 @@ impl Parser {
         p + 1 < self.tokens.len()
             && self.tokens[p].kind == TokKind::Eq
             && matches!(&self.tokens[p + 1].kind, TokKind::Ident(s) if s == "measure")
+    }
+
+    fn declare_creg(&mut self, name: String, size: usize) {
+        if !self.cregs.contains_key(&name) {
+            self.creg_order.push((name.clone(), size));
+        }
+        self.cregs.insert(name, size);
+    }
+
+    fn parse_reg_ref(&mut self) -> Result<(String, Option<usize>, usize, usize), QsynxError> {
+        let (name, line, col) = self.expect_ident()?;
+        let idx = if self.peek().kind == TokKind::LBracket {
+            self.advance();
+            let i = self.expect_usize()?;
+            self.expect_kind(TokKind::RBracket, "`]`")?;
+            Some(i)
+        } else {
+            None
+        };
+        Ok((name, idx, line, col))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn record_measure(
+        &mut self,
+        qname: &str,
+        qidx: Option<usize>,
+        qline: usize,
+        qcol: usize,
+        cname: &str,
+        cidx: Option<usize>,
+        cline: usize,
+        ccol: usize,
+    ) -> Result<(), QsynxError> {
+        let &(q_off, q_size) = self
+            .qregs
+            .get(qname)
+            .ok_or_else(|| QsynxError::ParseError {
+                line: qline,
+                column: qcol,
+                message: format!("undefined quantum register `{qname}`"),
+            })?;
+        let c_size = *self
+            .cregs
+            .get(cname)
+            .ok_or_else(|| QsynxError::ParseError {
+                line: cline,
+                column: ccol,
+                message: format!("undefined classical register `{cname}`"),
+            })?;
+        match (qidx, cidx) {
+            (Some(qi), Some(ci)) => {
+                if qi >= q_size {
+                    return Err(QsynxError::InvalidQubit {
+                        qubit: qi,
+                        num_qubits: q_size,
+                    });
+                }
+                if ci >= c_size {
+                    return Err(QsynxError::ParseError {
+                        line: cline,
+                        column: ccol,
+                        message: format!(
+                            "classical bit index {ci} out of bounds for `{cname}[{c_size}]`"
+                        ),
+                    });
+                }
+                self.measures.push((q_off + qi, cname.to_string(), ci));
+            }
+            (None, Some(ci)) if q_size == 1 => {
+                if ci >= c_size {
+                    return Err(QsynxError::ParseError {
+                        line: cline,
+                        column: ccol,
+                        message: format!(
+                            "classical bit index {ci} out of bounds for `{cname}[{c_size}]`"
+                        ),
+                    });
+                }
+                self.measures.push((q_off, cname.to_string(), ci));
+            }
+            (Some(qi), None) if c_size == 1 => {
+                if qi >= q_size {
+                    return Err(QsynxError::InvalidQubit {
+                        qubit: qi,
+                        num_qubits: q_size,
+                    });
+                }
+                self.measures.push((q_off + qi, cname.to_string(), 0));
+            }
+            (None, None) => {
+                if q_size != c_size {
+                    return Err(QsynxError::ParseError {
+                        line: qline,
+                        column: qcol,
+                        message: format!(
+                            "register size mismatch in measure: `{qname}[{q_size}]` vs `{cname}[{c_size}]`"
+                        ),
+                    });
+                }
+                for i in 0..q_size {
+                    self.measures.push((q_off + i, cname.to_string(), i));
+                }
+            }
+            _ => {
+                return Err(QsynxError::ParseError {
+                    line: qline,
+                    column: qcol,
+                    message: "measure must map single qubit to single bit or register to register"
+                        .to_string(),
+                });
+            }
+        }
+        Ok(())
     }
 
     fn declare_qreg(

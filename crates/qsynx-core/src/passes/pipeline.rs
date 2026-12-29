@@ -2,14 +2,16 @@ use crate::error::QsynxError;
 use crate::ir::Circuit;
 use crate::pass::{Pass, PassReport};
 use crate::passes::{
-    CancelInversesPass, CommuteCliffordsPass, FusePhaseGadgetsPass, MergeSamePauliPass,
+    CancelInversesPass, CommuteCliffordsPass, FusePhaseGadgetsPass, Heisenberg3CnotPass,
+    MergeSamePauliPass,
 };
 
 /// Runs the Phase 2 pre-synthesis rotation optimization pipeline to fixed point,
 /// returning the optimized circuit and per-pass telemetry reports.
 pub fn optimize_pre_synthesis(circuit: &Circuit) -> Result<(Circuit, Vec<PassReport>), QsynxError> {
-    let mut cur = circuit.clone();
-    let mut reports = Vec::new();
+    let (cur0, rep0) = CancelInversesPass.run(circuit)?;
+    let (mut cur, rep1) = Heisenberg3CnotPass.run(&cur0)?;
+    let mut reports = vec![rep0, rep1];
 
     let passes: [&dyn Pass; 4] = [
         &CancelInversesPass,

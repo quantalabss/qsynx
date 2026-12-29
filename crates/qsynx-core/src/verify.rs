@@ -339,6 +339,15 @@ pub fn verify_circuit(
             actual: output.num_qubits,
         });
     }
+    if input.measures != output.measures {
+        return Err(QsynxError::VerificationFailed {
+            reason: format!(
+                "terminal measurements mismatch (input={}, output={})",
+                input.measures.len(),
+                output.measures.len()
+            ),
+        });
+    }
 
     let mut tableau_checked = false;
     if input.is_clifford_only() && output.is_clifford_only() {
@@ -392,6 +401,15 @@ pub fn verify_clifford_region(input: &Circuit, output: &Circuit) -> Result<(), Q
         return Err(QsynxError::QubitCountMismatch {
             expected: input.num_qubits,
             actual: output.num_qubits,
+        });
+    }
+    if input.measures != output.measures {
+        return Err(QsynxError::VerificationFailed {
+            reason: format!(
+                "terminal measurements mismatch (input={}, output={})",
+                input.measures.len(),
+                output.measures.len()
+            ),
         });
     }
     let t_in = CliffordTableau::from_circuit(input)?;
@@ -506,10 +524,28 @@ pub fn verify_sampled_statevector(
             actual: output.num_qubits,
         });
     }
+    if input.measures != output.measures {
+        return Err(QsynxError::VerificationFailed {
+            reason: format!(
+                "terminal measurements mismatch (input={}, output={})",
+                input.measures.len(),
+                output.measures.len()
+            ),
+        });
+    }
     if input.num_qubits > MAX_STATEVECTOR_QUBITS {
         return Err(QsynxError::TooManyQubitsForExactUnitary {
             num_qubits: input.num_qubits,
             max_qubits: MAX_STATEVECTOR_QUBITS,
+        });
+    }
+    if input.measures != output.measures {
+        return Err(QsynxError::VerificationFailed {
+            reason: format!(
+                "terminal measurements mismatch (input={}, output={})",
+                input.measures.len(),
+                output.measures.len()
+            ),
         });
     }
     let samples = num_samples.max(1);

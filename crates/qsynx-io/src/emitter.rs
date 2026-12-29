@@ -13,8 +13,14 @@ pub fn emit_qasm3(circuit: &Circuit) -> String {
         &circuit.qreg_name
     };
     let _ = writeln!(out, "qubit[{}] {qname};", circuit.num_qubits);
+    for (cname, size) in &circuit.cregs {
+        let _ = writeln!(out, "bit[{size}] {cname};");
+    }
     for &gate in &circuit.gates {
         write_gate(&mut out, qname, gate);
+    }
+    for (qubit, cname, cbit) in &circuit.measures {
+        let _ = writeln!(out, "{cname}[{cbit}] = measure {qname}[{qubit}];");
     }
     out
 }
@@ -31,8 +37,14 @@ pub fn emit_qasm2(circuit: &Circuit) -> String {
         &circuit.qreg_name
     };
     let _ = writeln!(out, "qreg {qname}[{}];", circuit.num_qubits);
+    for (cname, size) in &circuit.cregs {
+        let _ = writeln!(out, "creg {cname}[{size}];");
+    }
     for &gate in &circuit.gates {
         write_gate(&mut out, qname, gate);
+    }
+    for (qubit, cname, cbit) in &circuit.measures {
+        let _ = writeln!(out, "measure {qname}[{qubit}] -> {cname}[{cbit}];");
     }
     out
 }

@@ -315,8 +315,7 @@ pub fn compress_1q_blocks(circuit: &Circuit) -> Result<Circuit, QsynxError> {
         flush_q(q, &mut pending, &mut out_gates);
     }
 
-    let mut out = Circuit::new(circuit.num_qubits);
-    out.qreg_name = circuit.qreg_name.clone();
+    let mut out = Circuit::empty_like(circuit);
     for g in out_gates {
         out.push_gate(g)?;
     }

@@ -460,8 +460,7 @@ pub fn synthesize_circuit_with<S: RotSynthesizer>(
         }
     }
 
-    let mut out = Circuit::new(work_circuit.num_qubits);
-    out.qreg_name = work_circuit.qreg_name.clone();
+    let mut out = Circuit::empty_like(&work_circuit);
     for (idx, &gate) in work_circuit.gates.iter().enumerate() {
         if let Gate::Rz { target, .. } = gate {
             if let Some(seq) = gate_seq_map.get(&idx) {
