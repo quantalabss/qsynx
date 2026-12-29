@@ -1,5 +1,7 @@
 # qsynx
 
+Developed by **QuantaLabs Private Limited** ([quantalabs.cc](https://quantalabs.cc) · [contact@quantalabs.cc](mailto:contact@quantalabs.cc)).
+
 An open-source Clifford+T quantum circuit compiler (`OpenQASM 2.0/3.0 -> Clifford+T + JSON resource report`) written in Rust with Python bindings via PyO3/maturin, competitive on T-count on our test circuits, with an optional `tket` pre-pass for UCCSD.
 
 > **Version & License**: `v0.1.0`, licensed under **Apache-2.0** ([LICENSE](LICENSE), [NOTICE](NOTICE)). See [SOURCES_AND_LICENSES.md](SOURCES_AND_LICENSES.md) for the full dependency, competitor, and patent audit.
@@ -26,7 +28,7 @@ Compared against Qiskit `2.6.3` (`optimization_level=3` + `gridsynth_rz`), PyZX 
   - **T-count**: `0 wins, 6 ties, 0 losses`.
   - **2-qubit (CNOT) count**: `0 wins, 5 ties, 1 loss` standalone (`uccsd_6q`: 80 vs 47); `1 win, 5 ties, 0 losses` with optional `tket PauliSimp` (`uccsd_6q`: 44 CNOTs).
 - **5 other-family circuits** (`bv_8q`, `grover_4q`, `qv_6q`, `rand_6q`, `toffoli_5q`):
-  - **T-count**: `0 wins, 4 ties, 1 loss` (`qv_6q` Quantum Volume: `8318` vs Qiskit `6124`, ~36% more T gates).
+  - **T-count**: `1 win, 3 ties, 1 loss` (`qv_6q` Quantum Volume: `8322` vs Qiskit `6124`, ~36% more T gates).
   - **2-qubit (CNOT) count**: `1 win, 4 ties, 0 losses` (`toffoli_5q`: `30` vs `34`).
 
 Reproduce the 4-tool comparison (including held-out and other-family circuits) with:
