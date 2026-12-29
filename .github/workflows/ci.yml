@@ -51,4 +51,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
-          arguments: licenses bans sources
+          command: check
+          command-arguments: licenses bans sources
