@@ -387,7 +387,7 @@ def main() -> None:
     ap.add_argument("--suite", choices=["all", "bench", "heldout", "other"], default="all")
     ap.add_argument("--eps", type=float, default=EPS)
     ap.add_argument("--qsynx-bin", type=Path, default=DEFAULT_QSYNX_BIN)
-    ap.add_argument("--heldout-dir", type=Path, default=None)
+    ap.add_argument("--heldout-dir", type=Path, default=REPO_ROOT / "bench" / "heldout_circuits")
     args = ap.parse_args()
 
     if args.suite in ("all", "bench"):
@@ -395,7 +395,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as td:
         td_path = Path(td)
         if args.suite in ("all", "heldout"):
-            h_paths = sorted(glob.glob(str(args.heldout_dir / "*.qasm"))) if args.heldout_dir else build_heldout_circuits(td_path / "heldout")
+            h_paths = sorted(glob.glob(str(args.heldout_dir / "*.qasm"))) if args.heldout_dir.is_dir() else build_heldout_circuits(td_path / "heldout")
             run_suite("6 Held-Out Circuits", h_paths, args.qsynx_bin, args.eps)
         if args.suite in ("all", "other"):
             run_suite("5 Other-Family Circuits", build_other_family_circuits(td_path / "other"), args.qsynx_bin, args.eps)

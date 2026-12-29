@@ -52,4 +52,4 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
-          command-arguments: licenses bans sources
+          command-arguments: advisories licenses bans sources
